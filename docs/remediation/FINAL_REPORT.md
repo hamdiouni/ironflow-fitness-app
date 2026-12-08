@@ -10,8 +10,8 @@
 
 ## 1. Executive summary
 
-All 8 P0, all 15 P1, and 9 of 21 P2 findings are dispositioned, each with an
-evidence file under `docs/remediation/`. 24 commits.
+All 8 P0, all 15 P1, and **19 of 21 P2** findings are dispositioned, each with
+an evidence file under `docs/remediation/`. 32 commits.
 
 **The headline is not the fix count.** It is that **at the highest severities the
 audit was wrong about the mechanism roughly 40% of the time.** Of 23 P0+P1
@@ -39,6 +39,7 @@ HTTP 000, and the `npm` `dart-sdk` package is not published. So:
 | Claim | Status |
 |:---|:---|
 | Node Cloud Functions suite | **EXECUTED — 21/21 pass** (`cd functions && npm test`) |
+| Forked-package crypto contract | **EXECUTED — 7/7 pass** (`node --test tool/tests/forked_packages_check.mjs`) |
 | Every Dart test **added** in this work | **WRITTEN, NEVER RUN.** Each carries an `UNVERIFIED: STATIC MODE` header |
 | Every Dart test **pre-existing** | **NEVER RUN.** CI has not produced a green suite in this repository's history |
 | 6 architecture guards | **STATICALLY EVALUATED — pass.** See §3 |
@@ -61,7 +62,7 @@ It is known to be *more correct*, and the specific reasons are in the file.
 | Green CI including an integration workflow that has run ≥ 1× | ❌ **NOT MET.** No toolchain, and GitHub Actions logs were unreachable. The `intl` deadlock that kept 49 runs red is fixed (P0-1), but "fixed" ≠ "observed green". |
 | 8 P0 fixed, each with before-fail/after-pass regression test | ⚠️ **6 of 8.** P0-2 rejected (not a defect), P0-7 blocked on owner decision D4. Regression tests were written for all 6; 5 are UNVERIFIED, 1 (`functions`) executed. |
 | Every P1 dispositioned | ✅ **15 of 15.** 5 fixed, 1 partly fixed, 3 rejected, 1 corrected, 1 confirmed+doc-fix, 1 retired, 1 closed by P0-5, 1 done earlier, 1 deferred to Wave 4 (P1-5). |
-| Every P2 dispositioned | ⚠️ **9 of 21.** The remaining 12 each have a written blocker (§5). |
+| Every P2 dispositioned | ⚠️ **19 of 21.** 14 fixed, 3 rejected as non-defects, 2 owner decisions (§5). |
 | No unprovable doc claim | ✅ **For the claims examined.** README got 4 corrections (RTL locale, test count, function-test count, "verified" framing), CHANGELOG 1 (COEP), 4 ADRs promoted to their actual status. Two audit passes over the docs were *not* completed — see §5. |
 | 10 guards pass unmodified | ⚠️ **6 verified static, 4 unverifiable.** No guard file was modified: `test/architecture/architecture_hygiene_test.dart` is **byte-identical to `6653df1`**. |
 | `docs/remediation/FINAL_REPORT.md` | ✅ This file. |
@@ -91,6 +92,11 @@ across 14 dimensions while CI had never passed.
 | P1-12 | `be6e66a` | Router re-runs `redirect` on auth change, on the same instance |
 | P1-13 | `be6e66a` | `copyWith` no longer wipes `error` on every omitted-`error` call |
 | P2-20 | `8a74130` | `AppLogger.warning` ungated — release builds had no WARN *or* ERROR output |
+| P2-19 | `4b8bbda` | Sync chip failed WCAG AA in **all four** states; worst was "sync failed" at 2.16:1 |
+| P2-13 | `13367c3` | The forked credential store's AES-GCM contract, verified by execution |
+| P2-21 | `e1edba3` | 174 redundant `kDebugMode` guards removed around `AppLogger.debug` |
+| P2-10 | `24e6a48` | `/generate` rewrite **rejected** as a non-defect; documented instead |
+| P2-15 | `19f2a18` | ADR index resolves the numbering collision without breaking 24 citations |
 | P1-14 | `0c25376` | Second AI proxy **deleted** — see §7 |
 
 Plus hygiene: P2-1 (dead 422-line importer deleted), P2-14, P2-17, P2-18,
@@ -132,10 +138,9 @@ The ones that matter most:
 | # | Never done | Why it matters |
 |:---|:---|:---|
 | **—** | **CI has never been observed green** | The single largest gap. Everything here is static reasoning about a build nobody has run. **First action on a machine with a toolchain.** |
-| P2-11 | No `strict-casts` / `strict-raw-types` | 419 `dynamic`s. Enabling without a compiler to triage fails the build en masse — and would likely surface real defects. |
-| P2-12/13 | `build_runner` not in CI; forked packages untested | Drift and fork regressions are undetectable today. |
+| P2-11 | No `strict-casts` / `strict-raw-types` | 408 `dynamic`s. Enabling without a compiler to triage fails the build en masse — and would likely surface real defects. |
 | P2-4/5 | ~90% of foods lack provenance; 82 `source` formats | For a nutrition app an unattributable calorie number is a data-integrity problem, not a metric. Needs an owner decision on the source of record. |
-| P2-19 | 21 `Semantics` across 26 screens | Accessibility is present in the Body Map only. |
+| P2-19 | 21 `Semantics` across 26 screens | The computed-contrast half is fixed; screen-reader coverage is still Body-Map-only. |
 | P1-5 | 113 `Text` literals ≥ 6 chars | Deferred to Wave 4 per D3; a real sweep, not a single fix. |
 | P0-7 | Rest alert is inexact | Blocked on D4 (no `USE_EXACT_ALARM`). |
 | §7 | **Rotate `GEMINI_API_KEY` if the retired Worker was deployed** | Security. See below. |
