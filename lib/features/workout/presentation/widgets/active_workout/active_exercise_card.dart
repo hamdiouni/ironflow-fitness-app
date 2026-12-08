@@ -715,7 +715,15 @@ class ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
 
     setState(() => _isLogging = true);
     try {
-      await widget.onLogSet(reps, canonicalWeight, _selectedSetType, parsedRpe);
+      // P0-4: the guards above prove canonicalWeight is non-null on every
+      // surviving path (missingWeight is false), but the compiler needs it
+      // stated. Bodyweight sets legitimately log 0.
+      await widget.onLogSet(
+        reps,
+        canonicalWeight ?? 0.0,
+        _selectedSetType,
+        parsedRpe,
+      );
     } catch (e, s) {
       if (mounted) ErrorHandler.handleError(context, e, s);
     } finally {
