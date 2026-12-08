@@ -294,6 +294,22 @@ jobs:
               | head -400 || echo "(no ❌ lines found)"
             echo '```'
             echo ""
+            echo "## Why the first files failed to load"
+            echo ""
+            echo "A file reported as \"loading ... (failed)\" failed to COMPILE, not"
+            echo "to assert. The reason is printed next to the first occurrence."
+            echo ""
+            echo '```'
+            sed 's#/home/runner/work/ironflow-fitness-app/ironflow-fitness-app/##' /tmp/test_output.txt \
+              | grep -A14 -m3 -E 'loading .+\(failed\)$' || echo "(none)"
+            echo '```'
+            echo ""
+            echo "## First 80 lines of raw output"
+            echo ""
+            echo '```'
+            head -80 /tmp/test_output.txt | sed 's#/home/runner/work/ironflow-fitness-app/ironflow-fitness-app/##'
+            echo '```'
+            echo ""
             echo "## Counts"
             echo '```'
             tail -5 /tmp/test_output.txt
