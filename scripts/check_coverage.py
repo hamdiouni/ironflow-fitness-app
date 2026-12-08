@@ -284,6 +284,30 @@ def main() -> int:
         print('COVERAGE GATE FAILED:')
         for item in failures:
             print(f'  * {item}')
+        # Emit ::error:: annotations as well as stdout.
+        #
+        # This gate's report is otherwise trapped: the job log endpoint 403s
+        # through blob storage and GITHUB_STEP_SUMMARY 404s, so "which metric
+        # dropped, and by how much" was unrecoverable from outside CI — the
+        # only visible symptom was "Process completed with exit code 1" on a
+        # line number. Annotations are readable via the check-runs API, so
+        # emit one per breach and a compact measured-vs-baseline summary.
+        for item in failures:
+            print(f'::error title=Coverage gate::{item}')
+        print(
+            '::error title=Coverage measured::overall='
+            f"{metrics['overall']:.2f}%"
+        )
+        for layer_name in sorted(metrics['layers']):
+            print(
+                f"::error title=Coverage layer {layer_name}::"
+                f"{metrics['layers'][layer_name]['pct']:.2f}%"
+            )
+        for feat_name in sorted(metrics['features']):
+            print(
+                f"::error title=Coverage feature {feat_name}::"
+                f"{metrics['features'][feat_name]['pct']:.2f}%"
+            )
         return 1
 
     print('COVERAGE GATE PASSED: All floors, layer thresholds, and ratchet checks met.')
