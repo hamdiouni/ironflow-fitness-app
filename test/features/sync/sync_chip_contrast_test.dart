@@ -19,10 +19,16 @@
 // UNVERIFIED: STATIC MODE — never executed. Run with:
 //   flutter test test/features/sync/sync_chip_contrast_test.dart
 
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:progression_tracker/core/providers/connectivity_provider.dart';
+import 'package:progression_tracker/features/sync/domain/entities/sync_status.dart';
+import 'package:progression_tracker/features/sync/presentation/providers/sync_provider.dart';
+import 'package:progression_tracker/features/sync/presentation/widgets/sync_indicator.dart';
 
 /// WCAG 2.1 relative luminance.
 double _relativeLuminance(Color c) {
@@ -114,6 +120,121 @@ void main() {
       expect(
         contrastRatio(Colors.white, const Color(0xFF767676)),
         closeTo(4.54, 0.05),
+      );
+    });
+  });
+
+  // ───────────────────────────────────────────────────────────────────────────
+  // The group above validates a HAND-COPIED table. If `_getBackgroundColor`
+  // changed, every ratio in that group would still pass — the test would be
+  // green while the chip regressed, which is precisely the failure mode this
+  // remediation exists to prevent. These tests render the REAL SyncIndicator
+  // and read the colour it actually paints.
+  // ───────────────────────────────────────────────────────────────────────────
+  group('P2-19 · the rendered chip paints an AA-passing colour', () {
+    /// Mounts the production [SyncIndicator] with both providers pinned, then
+    /// returns the background colour of its outermost decorated Container.
+    Future<Color> paintedChipColor(
+      WidgetTester tester, {
+      required SyncStatusEntity status,
+      required bool online,
+    }) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            // Non-closing streams: a single-subscription Stream.value is
+            // already done by the first frame, which can leave the provider in
+            // its loading state and render SizedBox.shrink() instead of the
+            // chip. Emit on a controller that stays open.
+            syncStatusStreamProvider.overrideWith(
+              (ref) => StreamController<SyncStatusEntity>.broadcast()
+                ..add(status),
+            ),
+            isOnlineProvider.overrideWith(
+              (ref) => StreamController<bool>.broadcast()..add(online),
+            ),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(body: Center(child: SyncIndicator())),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final container = tester.widget<Container>(
+        find
+            .descendant(
+              of: find.byType(SyncIndicator),
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      final decoration = container.decoration as BoxDecoration;
+      return decoration.color!;
+    }
+
+    SyncStatusEntity status({
+      bool syncing = false,
+      int pending = 0,
+      int failed = 0,
+    }) =>
+        SyncStatusEntity(
+          isSyncing: syncing,
+          lastSyncTime: null,
+          pendingActions: pending,
+          failedActions: failed,
+        );
+
+    testWidgets('synced (online, nothing outstanding)', (tester) async {
+      final color = await paintedChipColor(
+        tester,
+        status: status(),
+        online: true,
+      );
+      expect(
+        contrastRatio(Colors.white, color),
+        greaterThanOrEqualTo(aaNormalText),
+        reason: 'the DEFAULT sync appearance must be legible; painted $color',
+      );
+    });
+
+    testWidgets('pending actions', (tester) async {
+      final color = await paintedChipColor(
+        tester,
+        status: status(pending: 3),
+        online: true,
+      );
+      expect(
+        contrastRatio(Colors.white, color),
+        greaterThanOrEqualTo(aaNormalText),
+        reason: 'painted $color',
+      );
+    });
+
+    testWidgets('failed actions — the state the user most needs to read',
+        (tester) async {
+      final color = await paintedChipColor(
+        tester,
+        status: status(failed: 2),
+        online: true,
+      );
+      expect(
+        contrastRatio(Colors.white, color),
+        greaterThanOrEqualTo(aaNormalText),
+        reason: 'painted $color',
+      );
+    });
+
+    testWidgets('offline', (tester) async {
+      final color = await paintedChipColor(
+        tester,
+        status: status(),
+        online: false,
+      );
+      expect(
+        contrastRatio(Colors.white, color),
+        greaterThanOrEqualTo(aaNormalText),
+        reason: 'painted $color',
       );
     });
   });
