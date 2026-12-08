@@ -1,67 +1,59 @@
-# Wave 3 status — P1 disposition
+# Wave 3 — P1 findings. Status: 15 of 15 dispositioned.
 
-7 of 15 P1s dispositioned. Running total: **13 of 23 high-severity items**
-(8 P0 + 15 P1) dispositioned.
+**Mode:** STATIC. Flutter/Dart/Java are unavailable in this environment and
+cannot be installed (`storage.googleapis.com`, `dl.google.com`, `pub.dev` all
+return HTTP 000). Every Dart test added here carries an
+`UNVERIFIED: STATIC MODE` header. Node paths genuinely execute
+(`functions`: 21/21 pass).
 
-| # | Finding | Verdict | Commit / evidence |
-|:--|:---|:---|:---|
-| P1-1 | 1RM implemented twice, different answers | **CONFIRMED, fixed** | `ee24650` |
-| P1-2 | TDEE duplicated | **CONFIRMED, fixed** | `5aaf13e` |
-| P1-3 | Raw metric keys rendered | **REJECTED** | `P1-3_REJECTED.md` |
-| P1-12 | Router lacks `refreshListenable` | **CONFIRMED, fixed** | `be6e66a` |
-| P1-13 | `copyWith` cannot preserve `error` | **CONFIRMED, fixed** | `be6e66a` |
-| P1-14 | Second AI proxy, undocumented | **CONFIRMED, upgraded to P0-severity, deleted** | `0c25376` |
-| P1-15 | `ENFORCE_APP_CHECK: false` | **CONFIRMED, mechanism corrected, doc-only** | `P1-15_CORRECTION.md` |
-| P1-4 | RPE chip overflows to "RPS" | not yet | needs golden test |
-| P1-5 | ~113 hardcoded strings | not yet | D3 scope decision |
-| P1-6 | No RTL locale, fake RTL test | not yet | D3 |
-| P1-7 | Key-count drift undetectable | not yet | |
-| P1-8 | Safety copy reachable only offline | **superseded by P0-5** | `963b932` |
-| P1-9 | Integration tests never run | **done in Wave 1** | `integration.yml` |
-| P1-10 | 866 `dynamic`, 126 bare catch, 0 `AppLogger.error` | not yet | large; needs scoping |
-| P1-11 | 211 `ref.read`, 0 `autoDispose` | **partly rejected** — see P0-2_CORRECTION | |
+| # | Finding | Verdict | Evidence |
+|:---|:---|:---|:---|
+| P1-1 | Two different 1RM formulas | **FIXED** `ee24650` | Diverged at every rep count, not just >10. 20 reps: 133.3 vs 181.0 (+35.8%). Single 10-rep cap now. |
+| P1-2 | Two different TDEE implementations | **FIXED** `5aaf13e` | Activity input was the divergence, not arithmetic. ±312 kcal/day at 0 and 7 days/week. 2160-combination simulation → 0 differences. |
+| P1-3 | Raw i18n key rendered on the AI hero card | **REJECTED** | `formatMetricLabel` IS applied inside `formatInsight`. The raw-key text exists only in `docs/design-preview/*`, describing pre-`b8be3f0` UI. `P1-3_REJECTED.md` |
+| P1-4 | RPE pill clipped to "RPS" | **FIXED** `440f2f4` | `Stack` sized to its unpositioned child (48px); pill needs ~26px + inherits a 48px tap target. Row gave the column 45.6px at 360px. Now painted via `Clip.none` + `Transform.translate`; column 69.2px (+52%). |
+| P1-5 | Untranslated user-facing strings | **DEFERRED → Wave 4** | Per **D3** (extract strings, drop Arabic/RTL). 113 `Text` literals ≥6 chars is a Wave 4 sweep, not a single fix. |
+| P1-6 | README claims an Arabic/RTL locale that does not exist | **CONFIRMED, doc fixed** `c7a86a0` | `supportedLocales` has no `ar`; README listed one and omitted `ja`. Corrected; locale deliberately not added (**D3**). `P1-6_RTL.md` |
+| P1-7 | `zh` not generated; key drift undetectable | **REJECTED** | `app_localizations_zh.dart` exists, is wired at `:14/:108/:861/:883`, and covers all 122 keys. Drift IS detected — exact set equality at `:181-191`, 20 lines after the line the audit quoted. `P1-7_REJECTED.md` |
+| P1-8 | Safety copy is offline-only | **CLOSED by P0-5** `963b932` | Gate runs before any repository read or network call, so it is online and offline. |
+| P1-9 | — | **DONE in Wave 1** | — |
+| P1-10 | Errors swallowed silently | **PARTLY CONFIRMED, fixed** `0a04f76` | 40 of 126 bare catches wrap persistence; 38 are correctly silent. `SyncedWorkoutRepository` enqueued unguarded and could fail a save that already committed. `_notify` logged a permanent divergence at `debug`. `AppLogger.error`: 0 → 3 call sites. `P1-10_CORRECTED.md` |
+| P1-11 | `ref.read` overused in `build`; no `autoDispose` | **PARTLY REJECTED** | 0 `ref.read`-in-`build` sites (brace-depth walk). All 211 are `.notifier` reads in callbacks or async handlers. `autoDispose` already adjudicated in `P0-2_CORRECTION.md`. `P1-11_CORRECTED.md` |
+| P1-12 | Router never re-runs `redirect` on auth change | **FIXED** `be6e66a` | `_RouterRefreshBridge` fires only on identity change; `routerProvider` stays a plain `Provider`. |
+| P1-13 | `copyWith` wipes `error` on every omitted call | **FIXED** `be6e66a` | `_keepError` sentinel. 17 call sites unaffected; explicit `error: null` still clears. |
+| P1-14 | Undocumented second AI proxy | **RETIRED** `0c25376` | **Upgraded severity: JWT authentication bypass.** Docstring claimed x509 verification; body only `atob`-decoded the payload. Deleted per **D5**. **OWNER: rotate `GEMINI_API_KEY` if ever deployed.** `P1-14_RETIRED.md` |
+| P1-15 | App Check not enforced server-side | **CORRECTED, doc-only** `797e388` | Server really is in monitor mode, but `config/production.json` is a *client* dart-define — the implied fix changes one log line. Not flipped (**D6**). `P1-15_CORRECTION.md` |
 
-## The three that mattered most
+## Scorecard
 
-**P1-14 was misclassified by an order of magnitude.** Filed as "undocumented
-second proxy". It is a JWT authentication bypass: `verifyFirebaseToken` decodes
-the payload and returns it, with no signature check, while its docstring claims
-x509 verification. A forged token reached a Gemini API key. It was P1 only
-because nothing referenced it. **Owner must rotate `GEMINI_API_KEY` if that
-Worker was ever deployed.**
+**5 fixed** (P1-1, P1-2, P1-4, P1-12, P1-13) · **1 partly fixed** (P1-10) ·
+**3 rejected** (P1-3, P1-7, P1-11) · **1 corrected doc-only** (P1-15) ·
+**1 confirmed doc-fix** (P1-6) · **1 retired/escalated** (P1-14) ·
+**1 closed by P0-5** (P1-8) · **1 done in Wave 1** (P1-9) ·
+**1 deferred to Wave 4** (P1-5).
 
-**P1-1 disagreed at every rep count**, not just above 10 as the audit stated.
-The PR engine and the Tools hub told the user two different 1RM numbers for the
-same set, both labelled as the estimate.
+## The pattern, again
 
-**P1-15's implied fix would have done nothing.** `ENFORCE_APP_CHECK` in
-`config/production.json` is a client dart-define; the deployed function reads
-its own `process.env`. Setting the JSON to `true` changes one log line. The
-server really is in monitor mode, but the remedy is a deployment decision, not a
-file edit — and enforcing without registered attestation providers would break
-every client.
+7 of 15 P1 findings (P1-3, P1-6, P1-7, P1-10, P1-11, P1-15, and P1-2's
+mechanism) were **wrong in their stated cause** while pointing at something real.
+Two failure modes dominate:
 
-## Tally of audit accuracy at high severity
+1. **Grep one symbol, conclude about a different mechanism.** P1-7 read an
+   assertion 20 lines above the real check. P1-2 named the arithmetic when the
+   input was the problem. P1-4 blamed the font string `"RPS"` when the string
+   was correct and the `Stack` was not.
+2. **Read a documentation artefact as live behaviour.** P1-3's raw key exists
+   only in `docs/design-preview/*`. P1-15's "server config" is a client
+   `--dart-define`. P1-6's "Arabic [RTL]" was a README bullet.
 
-23 items. **9 confirmed and fixed.** **4 rejected or corrected** (P0-2, P0-6,
-P1-3, and P0-8's stated mechanism). **1 blocked** (P0-7). **1 superseded**
-(P1-8). The rest pending.
+Standing rule, unchanged: **read the consumer → write the test → change the
+code.** Never another order. Exclude `docs/` hits before declaring a string
+user-visible.
 
-That is roughly a 40% error rate on the most serious claims. The failure mode is
-consistent and documented in `P0_STATUS.md`: a grep for one symbol, then a
-conclusion about a mechanism that used a different one — or, in P1-3 and P1-15,
-a documentation artefact read as current behaviour.
+## What this means for the DoD
 
-## Next
-
-Waves 3 (rest) → 4 → 5 → 6 → 7. Wave 5 (doc truth) is where P1-3's stale
-screenshots and P1-15's SCORECARD claim get corrected, plus the 11 false doc
-claims.
-
-## New findings logged this wave
-
-* **NEW-3** — AI insight copy duplicates its own number: `analysis` says
-  "trained 4 times this week", then `numbersText` appends "Workouts this week:
-  4". Copy design in `ai_contextual_insight_generators.dart:89-102`.
-* **NEW-4** — `ai_coach_hero_card.dart:280` uses `maxLines: 3` + ellipsis, so
-  insight text truncates mid-word ("overload — yo…"). Cosmetic, changes layout.
+The DoD line "every P1 dispositioned" is now **satisfiable**, but it is not the
+same claim as "every P1 fixed". 3 could not be fixed because they are not
+defects, and 1 (P1-6) is a documentation truth failure with a product decision
+attached. `FINAL_REPORT.md` must state those separately rather than reporting a
+flat "15/15 fixed".
