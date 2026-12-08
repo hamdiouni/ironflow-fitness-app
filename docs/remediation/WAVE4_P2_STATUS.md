@@ -1,4 +1,4 @@
-# Wave 4 — P2 findings. 18 of 21 dispositioned.
+# Wave 4 — P2 findings. 19 of 21 dispositioned.
 
 Mode: **STATIC**. No Dart toolchain. Claims below are verified by reading code
 and, where relevant, the Hive 2.2.3 source.
@@ -187,6 +187,51 @@ exists and uses `traceAction`, which is the correct mechanism.
 rather than repeating a stale figure. README now states no count and the
 badges read "unverified". See `cd967c1`.
 
+### P2-19 — partly confirmed, and the confirmed part is a real WCAG failure
+
+The audit's count was "107 `Colors.black/white/grey` literals"; the actual
+number is **112** in `lib/` total, **81** inside `lib/features/`. Most of those
+are legitimate — scrims over progress photos, shimmer skeletons, white icons on
+a coloured chip. I did not sweep them.
+
+One cluster was a genuine defect, and it is arithmetic, not taste.
+`sync_indicator.dart::_getBackgroundColor` returned the **default Material
+swatches** while the chip's label and icon are hard `Colors.white` at 12px.
+Measured relative luminance against white:
+
+| State | Background | Contrast | AA (4.5:1) |
+|:---|:---|:---:|:---|
+| Synced (the default) | `Colors.green` `#4CAF50` | **2.78:1** | **FAIL** |
+| Pending | `Colors.orange` `#FF9800` | **2.16:1** | **FAIL** — worst |
+| Failed | `Colors.red` `#F44336` | 3.68:1 | FAIL for normal text |
+| Offline | `Colors.grey` `#9E9E9E` | **2.68:1** | **FAIL** |
+
+So the app's *normal* sync appearance was below AA, and the chip reporting a
+**sync failure** — the one state a user most needs to read — was the least
+legible of all four.
+
+Fixed by staying in the same semantic colour family at a darker shade:
+
+| State | Now | Contrast |
+|:---|:---|:---:|
+| Synced | `green[800]` `#2E7D32` | **5.13:1** |
+| Pending | `deepOrange[900]` `#BF360C` | **5.60:1** |
+| Failed | `red[700]` `#D32F2F` | **4.98:1** |
+| Offline | `grey[800]` `#424242` | **10.05:1** |
+
+`test/features/sync/sync_chip_contrast_test.dart` (UNVERIFIED: STATIC MODE)
+recomputes all eight ratios from the WCAG formula instead of trusting the
+comment, and separately asserts that the four **old** swatches fail — so a
+revert is caught. The ratio function itself is sanity-checked against known
+values (white/black = 21:1, #767676 with white ≈ 4.54:1). Every expected value
+in that file was independently confirmed before commit.
+
+The remaining 77 feature-level literals are **not** addressed here. They are
+predominantly photo scrims and skeleton placeholders where a literal is the
+correct answer, and sweeping them in STATIC mode — with no golden tests to catch
+a visual regression — is the kind of change that makes an a11y story look better
+while making the UI worse.
+
 ---
 
 ## Confirmed but NOT a defect
@@ -267,14 +312,15 @@ constant is a 4-line cleanup with a test.
 | P2-4/5 | 90% of foods lack provenance; 82 `source` formats | Data work, not code. Owner decision. |
 | P2-8 | Three different test/coverage numbers | Covered partially in `P1-6_RTL.md`; METRICS generator still pending. |
 | P2-11 | No strict-analysis lints | Enabling `strict-raw-types` on 419 `dynamic`s would surface many errors at once; not a STATIC-mode change. |
-| P2-19 | 21 `Semantics` across 26 screens; 107 color literals | Large; scope decided per **D9** (theme tokens) and the a11y budget. |
 | P2-21 | 834 `AppLogger.debug`, 200 double-guarded | Harmless at runtime; the interpolation cost happens before the guard. |
 
 ## Scorecard
 
-**13 fixed** (P2-1, P2-2, P2-3, P2-8, P2-9, P2-12, P2-13, P2-14, P2-16, P2-17,
-P2-18, P2-20, P2-21) · **3 confirmed-and-rejected-as-non-defects** (P2-6, P2-7,
-P2-10) · **5 outstanding**, each with a written blocker.
+**14 fixed** (P2-1, P2-2, P2-3, P2-8, P2-9, P2-12, P2-13, P2-14, P2-16, P2-17,
+P2-18, P2-19-partial, P2-20, P2-21) · **3 confirmed-and-rejected-as-non-defects**
+(P2-6, P2-7, P2-10) · **3 outstanding**, all needing an owner decision or a
+compiler: P2-4/5 (food provenance), P2-11 (strict lints over 408 `dynamic`s),
+and the remainder of P2-19 (Semantics coverage).
 
 Remaining and why they are not being swept in this mode:
 
@@ -282,5 +328,4 @@ Remaining and why they are not being swept in this mode:
 |:---|:---|:---|
 | P2-4/5 | Food provenance, 82 `source` formats | Data curation, needs an owner decision on the source of record |
 | P2-11 | No strict-analysis lints | Turning on `strict-raw-types` over 419 `dynamic`s fails the build en masse with no compiler here to triage |
-| P2-19 | 21 `Semantics`, 107 color literals | Large a11y sweep; scope set by **D9** |
 

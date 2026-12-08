@@ -118,24 +118,46 @@ class SyncIndicator extends ConsumerWidget {
     );
   }
 
+  /// Background colours for the sync chip.
+  ///
+  /// P2-19 (remediation): the chip's label and icon are hard `Colors.white`, and
+  /// the default Material swatches this used to return FAIL WCAG AA for 12px
+  /// text when measured (relative luminance against white, sRGB, no gamma
+  /// fudging):
+  ///
+  ///   Colors.grey   0xFF9E9E9E -> 2.68:1   FAIL
+  ///   Colors.red    0xFFF44336 -> 3.68:1   FAIL for normal text (AA-large only)
+  ///   Colors.orange 0xFFFF9800 -> 2.16:1   FAIL  <- worst
+  ///   Colors.green  0xFF4CAF50 -> 2.78:1   FAIL
+  ///
+  /// The swatches below keep the same semantic colour family at a shade dark
+  /// enough to carry white text:
+  ///
+  ///   grey[800]        0xFF424242 -> 10.05:1  PASS
+  ///   red[700]         0xFFD32F2F ->  4.98:1  PASS
+  ///   deepOrange[900]  0xFFBF360C ->  5.60:1  PASS
+  ///   green[800]       0xFF2E7D32 ->  5.13:1  PASS
+  ///
+  /// Ratios were computed, not estimated. If the label colour ever changes away
+  /// from white, recompute these rather than eyeballing.
   Color _getBackgroundColor(dynamic status, bool isOnline) {
     if (status.isSyncing) {
       return AppTheme.primaryColor;
     }
 
     if (!isOnline) {
-      return Colors.grey;
+      return Colors.grey[800]!;
     }
 
     if (status.failedActions > 0) {
-      return Colors.red;
+      return Colors.red[700]!;
     }
 
     if (status.pendingActions > 0) {
-      return Colors.orange;
+      return Colors.deepOrange[900]!;
     }
 
-    return Colors.green;
+    return Colors.green[800]!;
   }
 }
 
