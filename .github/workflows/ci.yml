@@ -10,10 +10,22 @@ on:
 permissions:
   contents: read
 
+# P0-1: cancel superseded runs instead of queueing them.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # P0-1: pin the SDK. `channel: stable` alone let the toolchain drift
+  # underneath a committed pubspec.lock, which is how the resolver broke.
+  # Bump this deliberately, together with pubspec.lock.
+  FLUTTER_VERSION: "3.41.0"
+
 jobs:
   secret-scan:
     name: Secret Scan (Gitleaks)
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Checkout full repository history
         uses: actions/checkout@v4
@@ -32,6 +44,7 @@ jobs:
   cloud-functions-proxy:
     name: Cloud Functions Build & AI Proxy Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: functions
@@ -52,6 +65,7 @@ jobs:
   firebase-emulator-rules:
     name: Firestore & Storage Rules Emulator Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     needs: [secret-scan]
     steps:
       - uses: actions/checkout@v4
@@ -74,6 +88,7 @@ jobs:
   flutter-verify:
     name: Flutter Analyze, Coverage Ratchet, Web & Android Release Gate
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     needs: [secret-scan, cloud-functions-proxy, firebase-emulator-rules]
     steps:
       - uses: actions/checkout@v4
@@ -88,11 +103,23 @@ jobs:
       - name: Set up Flutter with pub cache
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
       - name: Install dependencies
         run: flutter pub get
+
+      # P2-12: generated code (*.g.dart, *.freezed.dart, l10n) is committed,
+      # but build_runner never ran in CI — so a hand-edited or stale generated
+      # file was undetectable. Regenerate and fail on any drift.
+      - name: Regenerate code & localizations
+        run: |
+          dart run build_runner build --delete-conflicting-outputs
+          flutter gen-l10n
+
+      - name: Verify no generated-code drift
+        run: git diff --exit-code
 
       - name: Dependency audit (outdated & discontinued check)
         run: flutter pub outdated --no-dev-dependencies
@@ -105,6 +132,24 @@ jobs:
 
       - name: Enforce coverage floors & monotonic ratchet
         run: python3 scripts/check_coverage.py coverage/lcov.info --baseline docs/quality/coverage_baseline.json --fail-on-drop
+
+      # P2-8: one generated source of truth for every published number.
+      # README/CHANGELOG/docs must cite docs/quality/METRICS.md, never a
+      # hand-typed value. A missing measurement is reported as "unavailable"
+      # rather than carried over from a previous run.
+      - name: Generate metrics (single source of truth)
+        run: |
+          mkdir -p build
+          python3 tool/metrics/generate_metrics.py --require-coverage
+
+      - name: Upload metrics
+        uses: actions/upload-artifact@v4
+        with:
+          name: metrics
+          path: |
+            docs/quality/METRICS.json
+            docs/quality/METRICS.md
+          retention-days: 90
 
       - name: Upload coverage report artifact
         uses: actions/upload-artifact@v4
@@ -171,6 +216,7 @@ jobs:
   ios-compile-check:
     name: iOS Compile Check (No Codesign)
     runs-on: macos-latest
+    timeout-minutes: 60
     if: (github.event_name == 'push' && github.ref == 'refs/heads/master') || github.event_name == 'workflow_dispatch'
     needs: [secret-scan]
     steps:
@@ -186,6 +232,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
