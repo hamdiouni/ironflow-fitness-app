@@ -6,10 +6,10 @@
 
 | Field | Value |
 |:---|:---|
-| Commit | `6653df1` |
+| Commit | `fa81d7d` |
 | Branch | `arena/6cdb277e-ironflow-fitness-app` |
-| Generated (UTC) | 2026-12-08T02:10:15Z |
-| Working tree dirty | True |
+| Generated (UTC) | 2026-12-08T02:54:11Z |
+| Working tree dirty | False |
 
 ## Tests
 
@@ -29,15 +29,15 @@ _Unavailable: `flutter analyze` output was not captured._
 
 | Counter | Value |
 |:---|---:|
-| Hand-written files in `lib/` | 499 |
+| Hand-written files in `lib/` | 502 |
 | `autoDispose` / `keepAlive` occurrences | 0 |
-| Bare `catch (_)` | 126 |
-| `AppLogger.error` calls | 0 |
-| `AppLogger.debug` calls | 834 |
-| Word `dynamic` | 419 |
+| Bare `catch (_)` | 125 |
+| `AppLogger.error` calls | 3 |
+| `AppLogger.debug` calls | 831 |
+| Word `dynamic` | 408 |
 | `StateNotifier` (must stay 0) | 0 |
 | `.withOpacity(` (must stay 0) | 0 |
-| Largest hand-written file | `lib/features/sync/data/services/sync_service.dart` (797 lines) |
+| Largest hand-written file | `lib/features/sync/data/services/sync_service.dart` (800 lines) |
 
 ---
 
