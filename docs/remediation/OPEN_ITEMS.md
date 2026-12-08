@@ -106,9 +106,9 @@ attribution acceptable, or must every food resolve to an individual FDC ID?
 
 ## 7. Rest-alert precision — OWNER (P0-7 / D4)
 
-All notifications schedule `inexactAllowWhileIdle` (8 call sites across
-`notification_service.dart`, `schedule_meal_reminder_use_case.dart`,
-`schedule_workout_reminder_use_case.dart`). `AndroidManifest.xml` declares
+Measured: **9** call sites schedule with `AndroidScheduleMode.inexactAllowWhileIdle`
+(6 in `notification_service.dart`, 1 in `schedule_meal_reminder_use_case.dart`,
+2 in `schedule_workout_reminder_use_case.dart`). `AndroidManifest.xml` declares
 neither `SCHEDULE_EXACT_ALARM` nor `USE_EXACT_ALARM`, by explicit default D4
 (Play Store policy risk).
 
