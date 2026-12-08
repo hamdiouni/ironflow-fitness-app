@@ -24,10 +24,15 @@ class AppLogger {
   }
 
   /// Logs a warning message.
+  ///
+  /// P2-20: deliberately NOT gated behind [kDebugMode]. A warning marks a
+  /// condition the app tolerated but should not have — degraded sync, a
+  /// fallback path taken, a value discarded. Those are exactly the events a
+  /// release-build incident needs, and gating them meant release logs had no
+  /// WARN level at all, leaving only ERROR (which had zero call sites before
+  /// P1-10). `debug` and `info` stay dev-only; they are noise in production.
   static void warning(dynamic message, {String? tag, Object? error, StackTrace? stackTrace}) {
-    if (kDebugMode) {
-      _log('WARN', message, tag: tag, error: error, stackTrace: stackTrace);
-    }
+    _log('WARN', message, tag: tag, error: error, stackTrace: stackTrace);
   }
 
   /// Logs an error message.
