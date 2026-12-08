@@ -301,7 +301,25 @@ jobs:
             echo ""
             echo '```'
             sed 's#/home/runner/work/ironflow-fitness-app/ironflow-fitness-app/##' /tmp/test_output.txt \
-              | grep -A14 -m3 -E 'loading .+\(failed\)$' || echo "(none)"
+              | grep -A14 -m10 -E 'loading .+\(failed\)$' || echo "(none)"
+            echo '```'
+            echo ""
+            # The ❌ list above only names failures. Without the assertion text,
+            # diagnosing one means reading the test source and guessing — and
+            # an artifact or log that would have shown it is unreachable from
+            # this project's tooling. Print the actual Expected/Actual/reason
+            # block for every failure, so a failure is debuggable from this file
+            # alone.
+            echo "## Failure details"
+            echo ""
+            echo '```'
+            sed 's#/home/runner/work/ironflow-fitness-app/ironflow-fitness-app/##' /tmp/test_output.txt \
+              | awk '
+                /^::group::❌/ { in_fail=1; print ""; print; next }
+                /^::endgroup::/  { in_fail=0; next }
+                in_fail && !/^\[DEBUG\]/ { print }
+              ' \
+              | head -600 || echo "(no ❌ failure blocks found)"
             echo '```'
             echo ""
             echo "## First 80 lines of raw output"
