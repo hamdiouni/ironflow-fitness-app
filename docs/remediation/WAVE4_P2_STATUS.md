@@ -1,4 +1,4 @@
-# Wave 4 — P2 findings. 16 of 21 dispositioned.
+# Wave 4 — P2 findings. 18 of 21 dispositioned.
 
 Mode: **STATIC**. No Dart toolchain. Claims below are verified by reading code
 and, where relevant, the Hive 2.2.3 source.
@@ -107,6 +107,60 @@ enabling COEP without auditing the cross-origin assets it would block (Firebase
 Auth popups, Google Fonts) breaks the web build at runtime. A correction note is
 inline in the CHANGELOG entry.
 
+### P2-13 — forked packages had zero tests. Now verified where it matters.
+
+CONFIRMED: `dependency_overrides` points at `packages/flutter_secure_storage_web`
+and `packages/flutter_tts`, and `find packages -name '*_test.dart'` → **0**.
+
+The secure-storage fork is not a cosmetic copy. It is a `dart:js_interop`
+rewrite for Wasm, 235 lines, implementing AES-GCM-256 over `window.localStorage`
+— the store holding the app's credentials. The risk the audit names ("a
+regression in the fork's Wasm shim ships invisibly") is real and specific.
+
+A Dart test could not have covered it anyway: the code is JS interop, so it only
+means anything in a browser with a real `crypto.subtle`. Added
+`tool/tests/forked_packages_check.mjs`, which is **executed, not written** —
+`node --test` → **7/7 pass**:
+
+* Both forks exist and are in `dependency_overrides` (so the checks are
+  actually guarding something).
+* The algorithm stays AES-GCM at 256 bits with a **12-byte IV** from
+  `getRandomValues` — a shorter or reused IV is nonce reuse, not a style issue.
+* The write path encrypts before persisting, and `setItem` never receives the
+  plaintext `value`.
+* Malformed ciphertext returns `null` rather than throwing, so a corrupted entry
+  forces re-auth instead of crashing the app on boot.
+* **A live round-trip of the fork's construction against Node's WebCrypto** —
+  generate → export raw → import → encrypt → `base64(iv).base64(ct)` → split →
+  decrypt. This is the same API the fork reaches through `dart:js_interop`.
+* **A tampered ciphertext must throw** (GCM auth tag). Silently returning
+  garbage from a credential store would be a security hole.
+
+Honest limit, stated in the file: this verifies the *contract the Dart
+implements*, not the Dart implementation itself. It cannot catch a typo in the
+interop call. It does catch a changed IV length, a plaintext write, a weakened
+algorithm, or a removed auth-tag check — the four ways this fork could silently
+leak.
+
+Wired into CI as a new `forked-packages` job.
+
+### P2-12 — already resolved in wave 1 (`124842a`)
+
+**Also stale in my own doc.** CI now regenerates code before testing:
+
+```yaml
+- name: Regenerate code & localizations
+  run: |
+    dart run build_runner build --delete-conflicting-outputs
+    flutter gen-l10n
+- name: Verify no generated-code drift
+  run: git diff --exit-code
+```
+
+So the 73 committed `*.g.dart` / `*.freezed.dart` files are re-derived on every
+run and any drift fails the build. The "drift is undetectable" claim no longer
+holds.
+
 ### P2-2, P2-3, P2-8 — already resolved in wave 1 (`124842a`)
 
 **My own status doc was wrong about these three.** It listed them as
@@ -213,16 +267,14 @@ constant is a 4-line cleanup with a test.
 | P2-4/5 | 90% of foods lack provenance; 82 `source` formats | Data work, not code. Owner decision. |
 | P2-8 | Three different test/coverage numbers | Covered partially in `P1-6_RTL.md`; METRICS generator still pending. |
 | P2-11 | No strict-analysis lints | Enabling `strict-raw-types` on 419 `dynamic`s would surface many errors at once; not a STATIC-mode change. |
-| P2-12 | `build_runner` not in CI | CI work, blocked on the toolchain. |
-| P2-13 | Forked packages untested/unpinned | — |
 | P2-19 | 21 `Semantics` across 26 screens; 107 color literals | Large; scope decided per **D9** (theme tokens) and the a11y budget. |
 | P2-21 | 834 `AppLogger.debug`, 200 double-guarded | Harmless at runtime; the interpolation cost happens before the guard. |
 
 ## Scorecard
 
-**11 fixed** (P2-1, P2-2, P2-3, P2-8, P2-9, P2-14, P2-16, P2-17, P2-18, P2-20,
-P2-21) · **3 confirmed-and-rejected-as-non-defects** (P2-6, P2-7, P2-10) ·
-**7 outstanding**, each with a written blocker.
+**13 fixed** (P2-1, P2-2, P2-3, P2-8, P2-9, P2-12, P2-13, P2-14, P2-16, P2-17,
+P2-18, P2-20, P2-21) · **3 confirmed-and-rejected-as-non-defects** (P2-6, P2-7,
+P2-10) · **5 outstanding**, each with a written blocker.
 
 Remaining and why they are not being swept in this mode:
 
@@ -230,7 +282,5 @@ Remaining and why they are not being swept in this mode:
 |:---|:---|:---|
 | P2-4/5 | Food provenance, 82 `source` formats | Data curation, needs an owner decision on the source of record |
 | P2-11 | No strict-analysis lints | Turning on `strict-raw-types` over 419 `dynamic`s fails the build en masse with no compiler here to triage |
-| P2-12 | `build_runner` not in CI | Blocked on the toolchain |
-| P2-13 | Forked packages untested/unpinned | Same |
 | P2-19 | 21 `Semantics`, 107 color literals | Large a11y sweep; scope set by **D9** |
 

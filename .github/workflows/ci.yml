@@ -62,6 +62,23 @@ jobs:
       - name: Run Cloud Functions AI Proxy test suite
         run: npm test
 
+  forked-packages:
+    # P2-13: dependency_overrides points at two local forks
+    # (flutter_secure_storage_web, flutter_tts) that have no Dart tests. This
+    # job verifies the properties that would silently corrupt stored secrets if
+    # broken, and executes the fork's AES-GCM construction against Node's
+    # WebCrypto — the same API the fork reaches through dart:js_interop.
+    name: Forked Packages — Crypto Contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Verify forked package invariants
+        run: node --test tool/tests/forked_packages_check.mjs
+
   firebase-emulator-rules:
     name: Firestore & Storage Rules Emulator Tests
     runs-on: ubuntu-latest
