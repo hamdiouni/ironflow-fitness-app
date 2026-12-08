@@ -1,3 +1,5 @@
+import 'energy_math.dart' as energy;
+
 /// User profile entity storing onboarding data and preferences.
 class UserProfile {
   const UserProfile({
@@ -40,50 +42,50 @@ class UserProfile {
   /// - Male: 10 * weightKg + 6.25 * heightCm - 5 * age + 5
   /// - Female: 10 * weightKg + 6.25 * heightCm - 5 * age - 161
   /// - Prefer not to say: 10 * weightKg + 6.25 * heightCm - 5 * age - 78 (neutral average)
-  double get bmr {
-    final base = 10 * weightKg + 6.25 * heightCm - 5 * age;
-    return switch (sex) {
-      BiologicalSex.male => base + 5,
-      BiologicalSex.female => base - 161,
-      BiologicalSex.preferNotToSay => base - 78,
-    };
-  }
+  /// Delegates to [bmrMifflinStJeor] (P1-2) — one formula for the whole app.
+  double get bmr => energy.bmrMifflinStJeor(
+        weightKg: weightKg,
+        heightCm: heightCm,
+        age: age,
+        isMale: sex == BiologicalSex.male,
+        isFemale: sex == BiologicalSex.female,
+      );
 
   /// Total Daily Energy Expenditure (TDEE) - BMR + activity
   double get tdee => bmr * _activityMultiplier;
 
   /// Sensible calorie floor: 1500 kcal for male, 1200 kcal for female / neutral
-  double get calorieFloor => sex == BiologicalSex.male ? 1500.0 : 1200.0;
+  double get calorieFloor => energy.calorieFloor(
+        isMale: sex == BiologicalSex.male,
+      );
 
   /// Estimated daily calorie target based on goal and body stats with safety guards.
   /// Safety rules:
   /// 1. Calorie floor: Never recommend below 1500 kcal (male) or 1200 kcal (female/neutral).
   /// 2. Underweight BMI (< 18.5): No weight loss deficit allowed (minimum is TDEE / maintenance).
   /// 3. Minors (< 18): No weight loss deficit allowed (set to TDEE / maintenance).
-  double get dailyCalorieTarget {
-    double target = switch (goal) {
-      FitnessGoal.loseWeight => tdee - 500,
-      FitnessGoal.gainMuscle => tdee + 300,
-      FitnessGoal.maintain => tdee,
-    };
+  /// Delegates to [EnergyMath.computeCalorieTarget] (P1-2) so the guard order
+  /// and the floors are identical to the Tools hub.
+  double get dailyCalorieTarget => _calorieOutcome.targetCalories;
 
-    // Safety guard 1: Underweight check (BMI < 18.5)
-    if (bmi < 18.5 && goal == FitnessGoal.loseWeight) {
-      target = tdee;
-    }
+  /// The full outcome, including which guards fired, for callers that need to
+  /// explain the number to the user.
+  CalorieTargetOutcome get calorieOutcome => _calorieOutcome;
 
-    // Safety guard 2: Minors check (age < 18)
-    if (age < 18 && goal == FitnessGoal.loseWeight) {
-      target = tdee;
-    }
-
-    // Safety guard 3: Enforce sensible calorie floor
-    if (target < calorieFloor) {
-      target = calorieFloor;
-    }
-
-    return target;
-  }
+  CalorieTargetOutcome get _calorieOutcome => energy.computeCalorieTarget(
+        weightKg: weightKg,
+        heightCm: heightCm,
+        age: age,
+        isMale: sex == BiologicalSex.male,
+        isFemale: sex == BiologicalSex.female,
+        activityMultiplier: _activityMultiplier,
+        goalDelta: switch (goal) {
+          FitnessGoal.loseWeight => -500.0,
+          FitnessGoal.gainMuscle => 300.0,
+          FitnessGoal.maintain => 0.0,
+        },
+        isFatLossGoal: goal == FitnessGoal.loseWeight,
+      );
 
   /// Daily protein target in grams (sports nutrition standard)
   double get dailyProteinTargetGrams {

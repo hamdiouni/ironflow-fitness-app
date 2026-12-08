@@ -1,4 +1,6 @@
-import '../../../onboarding/domain/entities/user_profile.dart' show BiologicalSex, FitnessGoal;
+import '../../../onboarding/domain/entities/energy_math.dart' as energy;
+import '../../../onboarding/domain/entities/user_profile.dart'
+    show BiologicalSex, FitnessGoal;
 
 enum ActivityLevel {
   sedentary(1.2, 'Sedentary', 'Desk job, little to no exercise'),
@@ -63,18 +65,21 @@ class CalorieMacroResult {
 
 class CalorieMacroCalculator {
   /// Calculates BMR using the scientifically validated Mifflin-St Jeor formula.
+  /// Delegates to the shared Mifflin-St Jeor implementation (P1-2) so the
+  /// Tools hub and the onboarding profile cannot drift apart.
   static double calculateBMR({
     required double weightKg,
     required double heightCm,
     required int age,
     required BiologicalSex sex,
   }) {
-    final base = 10.0 * weightKg + 6.25 * heightCm - 5.0 * age;
-    return switch (sex) {
-      BiologicalSex.male => base + 5.0,
-      BiologicalSex.female => base - 161.0,
-      BiologicalSex.preferNotToSay => base - 78.0,
-    };
+    return energy.bmrMifflinStJeor(
+      weightKg: weightKg,
+      heightCm: heightCm,
+      age: age,
+      isMale: sex == BiologicalSex.male,
+      isFemale: sex == BiologicalSex.female,
+    );
   }
 
   /// Calculates TDEE from BMR and Activity Level.
@@ -94,45 +99,30 @@ class CalorieMacroCalculator {
     required ActivityLevel activityLevel,
     required FitnessGoal goal,
   }) {
-    final bmr = calculateBMR(
+    // P1-2 (remediation): one implementation of BMR / TDEE / guards.
+    // Previously this file reimplemented all of it independently of
+    // UserProfile; see onboarding/domain/entities/energy_math.dart.
+    final outcome = energy.computeCalorieTarget(
       weightKg: weightKg,
       heightCm: heightCm,
       age: age,
-      sex: sex,
+      isMale: sex == BiologicalSex.male,
+      isFemale: sex == BiologicalSex.female,
+      activityMultiplier: activityLevel.multiplier,
+      goalDelta: switch (goal) {
+        FitnessGoal.loseWeight => -500.0,
+        FitnessGoal.gainMuscle => 300.0,
+        FitnessGoal.maintain => 0.0,
+      },
+      isFatLossGoal: goal == FitnessGoal.loseWeight,
     );
-    final tdee = calculateTDEE(bmr: bmr, activityLevel: activityLevel);
 
-    final heightM = heightCm / 100.0;
-    final bmi = heightM > 0 ? (weightKg / (heightM * heightM)) : 22.0;
-
-    double targetCalories = switch (goal) {
-      FitnessGoal.loseWeight => tdee - 500.0,
-      FitnessGoal.gainMuscle => tdee + 300.0,
-      FitnessGoal.maintain => tdee,
-    };
-
-    bool isUnderweightGuard = false;
-    bool isMinorGuard = false;
-    bool isFloorApplied = false;
-
-    // Guard 1: Underweight (< 18.5 BMI) - no deficit permitted
-    if (bmi < 18.5 && goal == FitnessGoal.loseWeight) {
-      targetCalories = tdee;
-      isUnderweightGuard = true;
-    }
-
-    // Guard 2: Minors (< 18 years) - no deficit permitted
-    if (age < 18 && goal == FitnessGoal.loseWeight) {
-      targetCalories = tdee;
-      isMinorGuard = true;
-    }
-
-    // Guard 3: Absolute calorie floors (1500 for male, 1200 for female/neutral)
-    final floor = sex == BiologicalSex.male ? 1500.0 : 1200.0;
-    if (targetCalories < floor) {
-      targetCalories = floor;
-      isFloorApplied = true;
-    }
+    final bmr = outcome.bmr;
+    final tdee = outcome.tdee;
+    final targetCalories = outcome.targetCalories;
+    final isUnderweightGuard = outcome.isUnderweightGuardApplied;
+    final isMinorGuard = outcome.isMinorGuardApplied;
+    final isFloorApplied = outcome.isFloorApplied;
 
     // Sports nutrition macro distribution
     final proteinMultiplier = switch (goal) {
