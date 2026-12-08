@@ -16,6 +16,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:progression_tracker/features/body/domain/entities/muscle_region.dart';
+import 'package:progression_tracker/features/workout/domain/entities/set_entry.dart';
 import 'package:progression_tracker/core/theme/app_theme_tokens.dart';
 import 'package:progression_tracker/core/utils/validators.dart';
 import 'package:progression_tracker/features/body/domain/services/muscle_recovery_calculator.dart';
@@ -153,8 +155,12 @@ void main() {
         workouts: [workoutWith('Barbell Bench Press', 0)],
         referenceNow: now,
       );
-      final chest =
-          result[MuscleRegion.fromId('chest')];
+      // fromId is nullable; asserting on it unconditionally keeps a bad lookup
+      // from silently making this assertion vacuous (a null key yields null,
+      // and `chest?.volumeLoad7Days ?? 0` would then pass for the wrong reason).
+      final chestRegion = MuscleRegion.fromId('chest');
+      expect(chestRegion, isNotNull, reason: 'chest must be a known region id');
+      final chest = result[chestRegion!];
       expect(
         chest?.volumeLoad7Days ?? 0,
         0,
@@ -202,7 +208,10 @@ void main() {
                   exercise: exercise,
                   isAnimating: false,
                   onAnimationComplete: () {},
-                  onLogSet: (reps, weight, [type, rpe]) async {
+                  // Non-nullable optionals: the field is declared
+                  // `Function(int, double, [SetType, int?])`.
+                  onLogSet: (reps, weight,
+                      [SetType type = SetType.normal, int? rpe]) async {
                     logged++;
                   },
                   onUpdateSetType: (i, t) async {},
@@ -247,7 +256,10 @@ void main() {
                   exercise: exercise,
                   isAnimating: false,
                   onAnimationComplete: () {},
-                  onLogSet: (reps, weight, [type, rpe]) async {
+                  // Non-nullable optionals: the field is declared
+                  // `Function(int, double, [SetType, int?])`.
+                  onLogSet: (reps, weight,
+                      [SetType type = SetType.normal, int? rpe]) async {
                     logged++;
                   },
                   onUpdateSetType: (i, t) async {},

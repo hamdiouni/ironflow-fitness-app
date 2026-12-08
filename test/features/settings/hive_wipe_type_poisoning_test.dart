@@ -154,7 +154,10 @@ void main() {
       final result = await HiveManager.ensureExistingBoxForWipe('workouts');
 
       expect(result, isNotNull, reason: 'an open box must be wipeable');
-      expect(await result!.get('w1'), isNotNull);
+      // BoxBase declares no value accessor (only Box<E> does); the wipe path
+      // returns BoxBase precisely so it can report "no box" without opening
+      // one. Cast for the assertion only.
+      expect((result! as Box<dynamic>).get('w1'), isNotNull);
     });
 
     test('a box that does not exist on disk returns null', () async {
