@@ -142,21 +142,21 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            // Non-closing streams: a single-subscription Stream.value is
-            // already done by the first frame, which can leave the provider in
-            // its loading state and render SizedBox.shrink() instead of the
-            // chip. Emit on a controller that stays open, and return its
-            // `.stream` — the cascade operator yields the CONTROLLER, which is
-            // not a Stream, and the analyzer is not run over this file in a way
-            // that caught that before CI did.
+            // A single-subscription controller, emitted on the NEXT microtask.
+            //
+            // Two distinct traps here, both hit by this file:
+            //  * `Stream.value` is already closed by the time the provider
+            //    subscribes, which can leave it in the loading state and render
+            //    SizedBox.shrink() instead of the chip.
+            //  * A BROADCAST controller drops events added before any listener
+            //    attaches, so `broadcast()..add(x)` also renders nothing.
+            // A non-broadcast controller buffers, and the deferred add lets the
+            // provider subscribe first.
             syncStatusStreamProvider.overrideWith(
-              (ref) =>
-                  (StreamController<SyncStatusEntity>.broadcast()..add(status))
-                      .stream,
+              (ref) => _oneShot(status),
             ),
             isOnlineProvider.overrideWith(
-              (ref) =>
-                  (StreamController<bool>.broadcast()..add(online)).stream,
+              (ref) => _oneShot(online),
             ),
           ],
           child: const MaterialApp(
@@ -166,16 +166,30 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final container = tester.widget<Container>(
-        find
-            .descendant(
-              of: find.byType(SyncIndicator),
-              matching: find.byType(Container),
-            )
-            .first,
+      // Pick the chip by its own decoration rather than by position. The chip
+      // is the only Container under SyncIndicator carrying a BoxDecoration with
+      // a colour, and matching on that instead of `.first` means a refactor
+      // that adds a wrapper cannot silently make this read the wrong widget —
+      // which would let the test pass while the chip's colour drifted.
+      final containers = tester.widgetList<Container>(
+        find.descendant(
+          of: find.byType(SyncIndicator),
+          matching: find.byType(Container),
+        ),
       );
-      final decoration = container.decoration as BoxDecoration;
-      return decoration.color!;
+      final colours = containers
+          .map((c) => c.decoration)
+          .whereType<BoxDecoration>()
+          .map((d) => d.color)
+          .whereType<Color>()
+          .toList();
+      expect(
+        colours,
+        hasLength(1),
+        reason: 'expected exactly one decorated chip under SyncIndicator, '
+            'found ${colours.length}',
+      );
+      return colours.single;
     }
 
     SyncStatusEntity status({
@@ -243,4 +257,17 @@ void main() {
       );
     });
   });
+}
+
+/// A stream that emits [value] once, after the listener has subscribed.
+///
+/// Non-broadcast on purpose: a broadcast controller discards events added
+/// while it has no listeners, which silently yields an empty stream and a
+/// widget that renders its loading state.
+Stream<T> _oneShot<T>(T value) {
+  final controller = StreamController<T>();
+  scheduleMicrotask(() {
+    if (!controller.isClosed) controller.add(value);
+  });
+  return controller.stream;
 }
