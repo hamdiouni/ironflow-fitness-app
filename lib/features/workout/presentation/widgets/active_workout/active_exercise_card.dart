@@ -434,45 +434,81 @@ class ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
             LayoutBuilder(
               builder: (context, constraints) {
                 final isNarrow = constraints.maxWidth < 360;
+                // P1-4 (remediation). The RPE/RIR mode-toggle pill used to be a
+                // `Positioned` child of a plain `Stack`, whose intrinsic size is
+                // the *unpositioned* TextField (48px). This pill is ~26px wide
+                // and its InkWell inherits the 48px minimum tap target, so
+                // everything past 48px was clipped — which is why the shipped
+                // screenshot reads "RPS" instead of "RPE". The clipping was
+                // scaled by how much the row squeezed the field: on a 360px card
+                // the flex gave this column ~45px.
+                //
+                // `clipBehavior: Clip.none` lets the pill paint outside the
+                // 48px stack, and `Transform.translate` (a paint-time transform)
+                // moves it to the right edge without asking the parent Row for
+                // any additional layout width. So the widescreen row no longer
+                // has to starve the other fields to make room for it.
                 final rpeStack = Stack(
                   alignment: Alignment.centerRight,
+                  clipBehavior: Clip.none,
                   children: [
                     _NumberField(
                       controller: _rpeController,
                       label: _isRirMode ? 'RIR' : 'RPE',
                       tokens: tokens,
                     ),
-                    Positioned(
-                      right: 4,
-                      child: InkWell(
-                        onTap: () {
-                          AppHaptics.shared.selectionChanged();
-                          setState(() {
-                            _isRirMode = !_isRirMode;
-                            final val = int.tryParse(_rpeController.text.trim());
-                            if (val != null) {
-                              final converted = (10 - val).clamp(0, 10);
-                              _rpeController.text = converted.toString();
-                            }
-                          });
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: tokens.cyanAccent.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(tokens.radiusPill),
-                            border: Border.all(
-                              color: tokens.cyanAccent.withValues(alpha: 0.4),
-                              width: 0.8,
-                            ),
-                          ),
-                          child: Text(
-                            _isRirMode ? 'RIR' : 'RPE',
-                            style: TextStyle(
-                              fontSize: 8,
-                              fontWeight: FontWeight.w900,
-                              color: tokens.cyanAccent,
-                              fontFamily: AppTypography.displayFontFamily,
+                    Positioned.fill(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: Transform.translate(
+                          offset: const Offset(4, 0),
+                          child: InkWell(
+                            onTap: () {
+                              AppHaptics.shared.selectionChanged();
+                              setState(() {
+                                _isRirMode = !_isRirMode;
+                                final val =
+                                    int.tryParse(_rpeController.text.trim());
+                                if (val != null) {
+                                  final converted = (10 - val).clamp(0, 10);
+                                  _rpeController.text = converted.toString();
+                                }
+                              });
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: tokens.cyanAccent.withValues(alpha: 0.15),
+                                borderRadius:
+                                    BorderRadius.circular(tokens.radiusPill),
+                                border: Border.all(
+                                  color: tokens.cyanAccent.withValues(alpha: 0.4),
+                                  width: 0.8,
+                                ),
+                              ),
+                              // Let the pill size to its text instead of
+                              // inheriting a 48px tap target it cannot use.
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minWidth: 0,
+                                  minHeight: 0,
+                                ),
+                                child: Text(
+                                  _isRirMode ? 'RIR' : 'RPE',
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: TextStyle(
+                                    fontSize: 8,
+                                    fontWeight: FontWeight.w900,
+                                    color: tokens.cyanAccent,
+                                    fontFamily:
+                                        AppTypography.displayFontFamily,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -503,15 +539,36 @@ class ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
                   },
                 );
 
-                final logSetBtn = SizedBox(
-                  height: 48,
-                  child: AppButton(
-                    label: 'LOG SET',
-                    variant: AppButtonVariant.primary,
-                    isLoading: _isLogging,
-                    onPressed: _isLogging ? null : _handleLogSet,
-                  ),
-                );
+                // [fixedWidth] is used by the widescreen row, where the button
+                // must NOT dictate the row's layout: AppButton's intrinsic width
+                // (label + 2×24px horizontal padding ≈ 115px) plus the 48px icon
+                // button and 20px of gaps left only ~145px of flex for three
+                // fields at 360px, squeezing the RPE column to ~45px and clipping
+                // the mode pill. P1-4.
+                Widget buildLogSetBtn({bool fixedWidth = false}) {
+                  final button = SizedBox(
+                    height: 48,
+                    child: AppButton(
+                      label: 'LOG SET',
+                      variant: AppButtonVariant.primary,
+                      isLoading: _isLogging,
+                      onPressed: _isLogging ? null : _handleLogSet,
+                    ),
+                  );
+                  if (!fixedWidth) return button;
+                  return SizedBox(
+                    width: 96,
+                    child: FittedBox(
+                      fit: BoxFit.contain,
+                      child: SizeTransition(
+                        sizeFactor: const AlwaysStoppedAnimation(1),
+                        child: button,
+                      ),
+                    ),
+                  );
+                }
+
+                final logSetBtn = buildLogSetBtn();
 
                 final weightLabel = 'WEIGHT (${widget.weightUnit.label})';
 
@@ -576,11 +633,13 @@ class ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Expanded(flex: 5, child: rpeStack),
+                    // flex raised 5 -> 6 so the mode pill keeps its defined
+                    // headroom even when the label is at its widest.
+                    Expanded(flex: 6, child: rpeStack),
                     const SizedBox(width: 4),
                     plateCalcBtn,
                     const SizedBox(width: 4),
-                    logSetBtn,
+                    buildLogSetBtn(fixedWidth: true),
                   ],
                 );
               },
