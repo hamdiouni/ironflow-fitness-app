@@ -12,6 +12,7 @@ import 'package:progression_tracker/features/workout/domain/services/exercise_ca
 import 'package:progression_tracker/shared/animations/set_completion_animation.dart';
 import 'package:progression_tracker/features/workout/presentation/providers/workout_providers.dart';
 import 'package:progression_tracker/shared/widgets/exercise_media_stage.dart';
+import 'rpe_mode_stack.dart';
 import 'package:progression_tracker/features/workout/presentation/widgets/plate_calculator_sheet.dart';
 import 'package:progression_tracker/shared/presentation/services/app_haptics.dart';
 import 'package:progression_tracker/core/utils/validators.dart';
@@ -436,87 +437,22 @@ class ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
             LayoutBuilder(
               builder: (context, constraints) {
                 final isNarrow = constraints.maxWidth < 360;
-                // P1-4 (remediation). The RPE/RIR mode-toggle pill used to be a
-                // `Positioned` child of a plain `Stack`, whose intrinsic size is
-                // the *unpositioned* TextField (48px). This pill is ~26px wide
-                // and its InkWell inherits the 48px minimum tap target, so
-                // everything past 48px was clipped — which is why the shipped
-                // screenshot reads "RPS" instead of "RPE". The clipping was
-                // scaled by how much the row squeezed the field: on a 360px card
-                // the flex gave this column ~45px.
-                //
-                // `clipBehavior: Clip.none` lets the pill paint outside the
-                // 48px stack, and `Transform.translate` (a paint-time transform)
-                // moves it to the right edge without asking the parent Row for
-                // any additional layout width. So the widescreen row no longer
-                // has to starve the other fields to make room for it.
-                final rpeStack = Stack(
-                  alignment: Alignment.centerRight,
-                  clipBehavior: Clip.none,
-                  children: [
-                    _NumberField(
-                      controller: _rpeController,
-                      label: _isRirMode ? 'RIR' : 'RPE',
-                      tokens: tokens,
-                    ),
-                    Positioned.fill(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: Transform.translate(
-                          offset: const Offset(4, 0),
-                          child: InkWell(
-                            onTap: () {
-                              AppHaptics.shared.selectionChanged();
-                              setState(() {
-                                _isRirMode = !_isRirMode;
-                                final val =
-                                    int.tryParse(_rpeController.text.trim());
-                                if (val != null) {
-                                  final converted = (10 - val).clamp(0, 10);
-                                  _rpeController.text = converted.toString();
-                                }
-                              });
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: tokens.cyanAccent.withValues(alpha: 0.15),
-                                borderRadius:
-                                    BorderRadius.circular(tokens.radiusPill),
-                                border: Border.all(
-                                  color: tokens.cyanAccent.withValues(alpha: 0.4),
-                                  width: 0.8,
-                                ),
-                              ),
-                              // Let the pill size to its text instead of
-                              // inheriting a 48px tap target it cannot use.
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  minWidth: 0,
-                                  minHeight: 0,
-                                ),
-                                child: Text(
-                                  _isRirMode ? 'RIR' : 'RPE',
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  style: TextStyle(
-                                    fontSize: 8,
-                                    fontWeight: FontWeight.w900,
-                                    color: tokens.cyanAccent,
-                                    fontFamily:
-                                        AppTypography.displayFontFamily,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                // P1-4: the pill is painted, not laid out (see RpeModeStack).
+                final rpeStack = RpeModeStack(
+                  controller: _rpeController,
+                  isRirMode: _isRirMode,
+                  tokens: tokens,
+                  onToggle: () {
+                    AppHaptics.shared.selectionChanged();
+                    setState(() {
+                      _isRirMode = !_isRirMode;
+                      final val = int.tryParse(_rpeController.text.trim());
+                      if (val != null) {
+                        final converted = (10 - val).clamp(0, 10);
+                        _rpeController.text = converted.toString();
+                      }
+                    });
+                  },
                 );
 
                 final plateCalcBtn = IconButton(
@@ -715,9 +651,8 @@ class ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
 
     setState(() => _isLogging = true);
     try {
-      // P0-4: the guards above prove canonicalWeight is non-null on every
-      // surviving path (missingWeight is false), but the compiler needs it
-      // stated. Bodyweight sets legitimately log 0.
+      // P0-4: guards above prove non-null on every surviving path.
+      // Bodyweight sets legitimately log 0.
       await widget.onLogSet(
         reps,
         canonicalWeight ?? 0.0,
