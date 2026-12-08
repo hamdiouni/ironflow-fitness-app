@@ -14,8 +14,27 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
+import 'package:progression_tracker/core/services/hive_encryption_service.dart';
 import 'package:progression_tracker/core/utils/hive_manager.dart';
 import 'package:progression_tracker/features/settings/domain/services/local_data_wiper.dart';
+
+/// In-memory [EncryptionKeyStore] — see the note in
+/// hive_wipe_type_poisoning_test.dart. The default store is
+/// flutter_secure_storage, which throws MissingPluginException under `flutter
+/// test`; every box the wiper touches is a sensitive (encrypted) box, so the
+/// encrypted path has to work for these assertions to mean anything.
+class _InMemoryKeyStore implements EncryptionKeyStore {
+  final Map<String, String> _values = {};
+
+  @override
+  Future<String?> read(String key) async => _values[key];
+
+  @override
+  Future<void> write(String key, String value) async => _values[key] = value;
+
+  @override
+  Future<void> delete(String key) async => _values.remove(key);
+}
 
 void main() {
   late Directory tempDir;
@@ -31,6 +50,10 @@ void main() {
       if (f is File) f.deleteSync();
     }
     Hive.init(tempDir.path);
+    HiveManager.resetForTest();
+    HiveManager.encryptionService = HiveEncryptionService(
+      keyStore: _InMemoryKeyStore(),
+    );
   });
 
   tearDownAll(() async {

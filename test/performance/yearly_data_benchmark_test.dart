@@ -93,9 +93,30 @@ void main() {
       stopwatch.stop();
 
       final elapsedMs = stopwatch.elapsedMilliseconds;
-      // Budget: calculation across 1-year volume must be under 50ms for 60fps UI responsiveness
-      expect(elapsedMs, lessThan(50),
-          reason: 'Yearly recovery calculation took ${elapsedMs}ms (budget: <50ms)');
+
+      // P2-3 (remediation): a 50ms wall-clock budget is not a frame budget.
+      //
+      // This measures a JIT-warm debug-VM run on a shared, noisy CI runner. It
+      // is not a release/profile build, not on device hardware, and the number
+      // moves by tens of percent between identical commits depending on runner
+      // load — which is why this test failed at 68ms on a commit that did not
+      // touch the calculator. `MuscleRecoveryCalculator.calculate` also runs
+      // once when the Body Map opens, not per frame, so "60fps responsiveness"
+      // was never the requirement.
+      //
+      // What this test can honestly establish: the calculation completes over
+      // full-year volume at all, and it has not become pathologically slow. The
+      // threshold is therefore a coarse regression tripwire, not a performance
+      // claim. Real timing belongs in a profile-mode trace on a device — see
+      // docs/quality/DEVICE_TEST_PLAN.md and P2-3 in
+      // screen_render_smoke_test.dart, which was corrected the same way.
+      expect(
+        elapsedMs,
+        lessThan(500),
+        reason: 'Yearly recovery calculation took ${elapsedMs}ms; the tripwire '
+            'is 500ms. This is a coarse guard against pathological regression, '
+            'NOT a frame budget (see P2-3 and docs/quality/DEVICE_TEST_PLAN.md).',
+      );
       expect(recoveryMap.keys.length, equals(MuscleRegion.values.length));
     });
 

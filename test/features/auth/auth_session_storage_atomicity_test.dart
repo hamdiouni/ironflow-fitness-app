@@ -40,7 +40,15 @@ void main() {
   });
 
   setUp(() async {
-    await AuthSessionStorage().clearSession();
+    // A FULL clear, not clearSession().
+    //
+    // clearSession() deliberately preserves keys it does not own — that is the
+    // P0-3 fix — so using it for isolation left the previous test's
+    // 'some_other_key' in the box. The next test then walked `box.keys`, saw
+    // that key, and failed "ownedKeys covers every key saveSession writes" for
+    // a key saveSession never wrote. Test cross-contamination, not a product
+    // bug: the suite was asserting a property of its own leftovers.
+    await Hive.box<dynamic>(HiveManagerBoxName.authSession).clear();
   });
 
   tearDownAll(() async {
@@ -122,10 +130,23 @@ void main() {
     });
 
     test('ownedKeys covers every key saveSession writes', () async {
-      await AuthSessionStorage().saveSession(_user('realuser12345'));
       final box = Hive.box<dynamic>(HiveManagerBoxName.authSession);
+      // Measure the DELTA, not the whole box: the claim is about the keys
+      // saveSession itself writes. Asserting over box.keys makes the test
+      // fail on any key some other code happens to leave behind, which is
+      // not the property under test.
+      final before = box.keys.toSet();
 
-      for (final key in box.keys) {
+      await AuthSessionStorage().saveSession(_user('realuser12345'));
+
+      final written = box.keys.toSet().difference(before);
+      expect(
+        written,
+        isNotEmpty,
+        reason: 'precondition: saveSession must actually write keys',
+      );
+
+      for (final key in written) {
         expect(
           AuthSessionStorage.ownedKeys,
           contains(key),

@@ -200,7 +200,9 @@ void main() {
         ProviderScope(
           child: MaterialApp(
             theme: ThemeData.dark().copyWith(
-              extensions: const [AppThemeTokens.dark],
+              // NOT const: AppThemeTokens.dark is `static final`, so it is not a
+              // compile-time constant and cannot appear in a const list.
+              extensions: [AppThemeTokens.dark],
             ),
             home: Scaffold(
               body: SingleChildScrollView(
@@ -248,7 +250,9 @@ void main() {
         ProviderScope(
           child: MaterialApp(
             theme: ThemeData.dark().copyWith(
-              extensions: const [AppThemeTokens.dark],
+              // NOT const: AppThemeTokens.dark is `static final`, so it is not a
+              // compile-time constant and cannot appear in a const list.
+              extensions: [AppThemeTokens.dark],
             ),
             home: Scaffold(
               body: SingleChildScrollView(

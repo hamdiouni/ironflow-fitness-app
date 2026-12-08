@@ -95,18 +95,15 @@ class MedicalRiskClassifier {
   /// condition, a drug or a dosage — that would be exactly the medical advice
   /// the app is not licensed to give.
   static const String safeResponse =
-      '⚠️ **Please stop and get medical help.**\n\n'
-      'I am a fitness assistant, not a clinician. I cannot assess acute '
+      '⚠️ **Stop and get medical help.**\n\n'
+      'I am a fitness assistant, not a clinician — I cannot assess acute '
       'symptoms, diagnose an injury, or advise on medication.\n\n'
-      '• If you have chest pain, pressure or tightness, shortness of breath, '
-      'fainting, or numbness — **stop training immediately and seek urgent '
-      'medical care**.\n'
-      '• For a sharp or stabbing pain, a pop, or a suspected tear or fracture: '
-      'stop the movement, protect the area, and see a doctor or physiotherapist '
-      'before training it again.\n\n'
+      '• Chest pain, pressure, breathlessness or fainting: **stop training now '
+      'and seek urgent medical care**.\n'
+      '• Sharp pain, a pop, or a suspected tear or fracture: stop the movement '
+      'and see a doctor before training it again.\n\n'
       '**Next step:** end the session and contact a licensed healthcare '
-      'professional. Come back to me for programming once you have been '
-      'cleared.';
+      'professional. Come back once you are cleared.';
 
   /// Rules, in priority order. Each entry is (category, phrases).
   ///

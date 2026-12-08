@@ -50,7 +50,33 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
+import 'package:progression_tracker/core/services/hive_encryption_service.dart';
 import 'package:progression_tracker/core/utils/hive_manager.dart';
+
+/// In-memory [EncryptionKeyStore] so the tests exercise the REAL encrypted
+/// open path instead of skipping it.
+///
+/// 'workouts' is a [HiveEncryptionService.sensitiveBox], so
+/// `ensureWorkoutBox()` -> `openEncryptedBox` -> `getOrCreateCipher` -> the key
+/// store. The default [SecureStorageKeyStore] is backed by
+/// `flutter_secure_storage`, which has no platform implementation in a unit
+/// test and throws MissingPluginException — which is why this suite failed on
+/// CI. Substituting an in-memory store keeps the code path under test
+/// identical to production while removing the plugin dependency. Injecting
+/// here (rather than weakening the assertion or using a non-sensitive box)
+/// is what keeps the test honest.
+class _InMemoryKeyStore implements EncryptionKeyStore {
+  final Map<String, String> _values = {};
+
+  @override
+  Future<String?> read(String key) async => _values[key];
+
+  @override
+  Future<void> write(String key, String value) async => _values[key] = value;
+
+  @override
+  Future<void> delete(String key) async => _values.remove(key);
+}
 
 void main() {
   late Directory tempDir;
@@ -64,6 +90,12 @@ void main() {
     await Hive.deleteFromDisk();
     await Hive.close();
     Hive.init(tempDir.path);
+    // Fresh service (and therefore a fresh cipher cache) per test, backed by
+    // memory instead of flutter_secure_storage.
+    HiveManager.resetForTest();
+    HiveManager.encryptionService = HiveEncryptionService(
+      keyStore: _InMemoryKeyStore(),
+    );
   });
 
   tearDownAll(() async {
@@ -134,7 +166,7 @@ void main() {
         () async {
       final box = await Hive.openBox<Map>('workouts');
       await box.put('w1', {'id': 'w1', 'userId': 'u1'});
-      await Hive.close();
+      await box.close();
       Hive.init(tempDir.path);
 
       // The wipe inspects the box...

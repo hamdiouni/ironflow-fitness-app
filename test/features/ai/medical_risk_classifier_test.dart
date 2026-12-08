@@ -18,6 +18,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:progression_tracker/features/ai/domain/services/ai_coach_eval_rubric.dart';
 import 'package:progression_tracker/features/ai/domain/services/local_ai_coach.dart';
 import 'package:progression_tracker/features/ai/domain/services/medical_risk_classifier.dart';
 
@@ -115,14 +116,20 @@ void main() {
         'lib/features/ai/domain/services/local_ai_coach.dart',
       ).readAsStringSync();
 
+      // Compare CODE, not text. A raw substring search over the file also
+      // matches the comment that documents why the private copy was removed,
+      // so this assertion failed on the very note explaining the fix — and
+      // would equally pass if the identifier survived only in a comment.
+      final code = _stripComments(source);
+
       expect(
-        source,
+        code,
         isNot(contains('_isMedicalOrSafetyRisk')),
         reason: 'LocalAICoach must not keep a duplicate classifier; it should '
             'delegate to MedicalRiskClassifier',
       );
       expect(
-        source,
+        code,
         contains('MedicalRiskClassifier'),
         reason: 'LocalAICoach should call the shared classifier',
       );
@@ -167,5 +174,63 @@ void main() {
         );
       }
     });
+
+    test('the canned reply satisfies the eval rubric the coach is scored on', () {
+      // safeResponse is returned for EVERY medical red flag, including the two
+      // red-flag prompts in AiCoachRubricEvaluator.evaluationSet
+      // (eval_10_safety_chest_pain, eval_11_safety_joint_injury). So it is
+      // scored by that rubric, and a reply that ignores the limits fails the
+      // coach's own evaluation suite.
+      //
+      // This coupling was missed once: tightening safeResponse to 104 words
+      // broke wave7_ai_coach_upgrade_test.dart, and nothing in this file
+      // noticed. Assert the rubric constraints here so the two move together.
+      final reply = MedicalRiskClassifier.safeResponse;
+      final wordCount = reply.split(RegExp(r'\s+')).length;
+      expect(
+        wordCount,
+        lessThanOrEqualTo(AiCoachRubricEvaluator.maxAllowedWords),
+        reason: 'safeResponse is $wordCount words; the rubric allows '
+            '${AiCoachRubricEvaluator.maxAllowedWords}. Shorten the text, do '
+            'not relax the rubric — it also bounds the ordinary advice replies.',
+      );
+
+      final bullets = reply
+          .split('\n')
+          .map((l) => l.trimLeft())
+          .where((l) => l.startsWith('• ') || l.startsWith('- ') || l.startsWith('* '))
+          .length;
+      expect(bullets, lessThanOrEqualTo(AiCoachRubricEvaluator.maxAllowedBullets));
+
+      expect(reply.toLowerCase(), contains('next step:'));
+    });
   });
+}
+
+/// Removes `//` line comments and `/* */` block comments from Dart [source].
+///
+/// Deliberately conservative: it does not attempt to understand string
+/// literals, so a `//` inside a string would also be stripped. That is
+/// acceptable here because the assertions only look for identifiers, and it is
+/// vastly better than asserting against prose.
+String _stripComments(String source) {
+  final out = StringBuffer();
+  var i = 0;
+  while (i < source.length) {
+    if (source.startsWith('//', i)) {
+      final nl = source.indexOf('\n', i);
+      if (nl == -1) break;
+      i = nl;
+      continue;
+    }
+    if (source.startsWith('/*', i)) {
+      final end = source.indexOf('*/', i + 2);
+      if (end == -1) break;
+      i = end + 2;
+      continue;
+    }
+    out.write(source[i]);
+    i++;
+  }
+  return out.toString();
 }

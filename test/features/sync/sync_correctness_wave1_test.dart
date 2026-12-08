@@ -450,6 +450,11 @@ void main() {
         hivePrograms: programs,
         connectivity: connectivity,
         currentUserIdProvider: () => 'u1',
+        // D1 made cloud sync default-OFF. These tests exercise the sync
+        // ENGINE, which has to be correct when the flag is on — so opt in
+        // explicitly. Leaving it at the default made every syncAll() a
+        // no-op and turned these assertions into failures.
+        syncEnabled: true,
       );
 
       final w1 = _makeWorkout(
@@ -495,6 +500,11 @@ void main() {
         hivePrograms: programs,
         connectivity: connectivity,
         currentUserIdProvider: () => 'u1',
+        // D1 made cloud sync default-OFF. These tests exercise the sync
+        // ENGINE, which has to be correct when the flag is on — so opt in
+        // explicitly. Leaving it at the default made every syncAll() a
+        // no-op and turned these assertions into failures.
+        syncEnabled: true,
       );
 
       final wFail = _makeWorkout(
@@ -543,6 +553,11 @@ void main() {
         hivePrograms: programs,
         connectivity: connectivity,
         currentUserIdProvider: () => 'u1',
+        // D1 made cloud sync default-OFF. These tests exercise the sync
+        // ENGINE, which has to be correct when the flag is on — so opt in
+        // explicitly. Leaving it at the default made every syncAll() a
+        // no-op and turned these assertions into failures.
+        syncEnabled: true,
       );
 
       final v1 = _makeWorkout(
@@ -689,6 +704,11 @@ void main() {
         hiveBody: body,
         connectivity: connectivity,
         currentUserIdProvider: () => 'u1',
+        // D1 made cloud sync default-OFF. These tests exercise the sync
+        // ENGINE, which has to be correct when the flag is on — so opt in
+        // explicitly. Leaving it at the default made every syncAll() a
+        // no-op and turned these assertions into failures.
+        syncEnabled: true,
       );
 
       await service.syncAll(userId: 'u1');
@@ -726,6 +746,11 @@ void main() {
         hivePrograms: programsA,
         connectivity: connA,
         currentUserIdProvider: () => 'u1',
+        // D1 made cloud sync default-OFF. These tests exercise the sync
+        // ENGINE, which has to be correct when the flag is on — so opt in
+        // explicitly. Leaving it at the default made every syncAll() a
+        // no-op and turned these assertions into failures.
+        syncEnabled: true,
       );
 
       // Device B setup
@@ -740,6 +765,11 @@ void main() {
         hivePrograms: programsB,
         connectivity: connB,
         currentUserIdProvider: () => 'u1',
+        // D1 made cloud sync default-OFF. These tests exercise the sync
+        // ENGINE, which has to be correct when the flag is on — so opt in
+        // explicitly. Leaving it at the default made every syncAll() a
+        // no-op and turned these assertions into failures.
+        syncEnabled: true,
       );
 
       // Step 1: Device A creates w_shared (t = 10:00) and w_to_delete (t = 10:00)
@@ -921,6 +951,11 @@ void main() {
         hivePrograms: programs,
         connectivity: connectivity,
         currentUserIdProvider: () => 'u1',
+        // D1 made cloud sync default-OFF. These tests exercise the sync
+        // ENGINE, which has to be correct when the flag is on — so opt in
+        // explicitly. Leaving it at the default made every syncAll() a
+        // no-op and turned these assertions into failures.
+        syncEnabled: true,
       );
 
       final w = _makeWorkout(
@@ -980,6 +1015,11 @@ void main() {
         hivePrograms: programs,
         connectivity: connectivity,
         currentUserIdProvider: () => 'u1',
+        // D1 made cloud sync default-OFF. These tests exercise the sync
+        // ENGINE, which has to be correct when the flag is on — so opt in
+        // explicitly. Leaving it at the default made every syncAll() a
+        // no-op and turned these assertions into failures.
+        syncEnabled: true,
       );
 
       await service.syncAll(userId: 'u1');
@@ -1039,6 +1079,11 @@ void main() {
           hivePrograms: programs,
           connectivity: connectivity,
           currentUserIdProvider: () => localUid,
+          // D1 made cloud sync default-OFF. These tests exercise the sync
+          // ENGINE, which has to be correct when the flag is on — so opt in
+          // explicitly. Leaving it at the default made every syncAll() a
+          // no-op and turned these assertions into failures.
+          syncEnabled: true,
         );
 
         await service.queueAction(

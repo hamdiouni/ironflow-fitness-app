@@ -31,7 +31,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:progression_tracker/core/theme/app_theme_tokens.dart';
+import 'package:progression_tracker/core/theme/app_typography.dart';
+import 'package:progression_tracker/features/workout/presentation/widgets/active_workout/rpe_mode_stack.dart';
+
 void main() {
+  // setSurfaceSize persists for the rest of the file, so every test that sets
+  // it must reset it or it silently changes the viewport the next test runs in.
+  tearDown(() async {
+    await TestWidgetsFlutterBinding.instance.setSurfaceSize(null);
+  });
+
   group('P1-4 · the mode pill is never clipped', () {
     // The widths that matter: 360 is the narrowest common Android width, 390 is
     // the size the broken screenshot was captured at, 448 is a large phone.
@@ -64,7 +74,19 @@ void main() {
         );
 
         // 2. The pill's text is laid out with the width it needs, not truncated.
-        final pillText = find.text('RPE');
+        //
+        // Identified by its own style on purpose. A bare `find.text('RPE')`
+        // ALSO matches the numeric field's `labelText: 'RPE'`, so it found two
+        // widgets and this suite failed on its first assertion at every width —
+        // a bug in the test, not in the layout it was written to defend.
+        // The pill is the 8px/w900 run; the field label is 10px/w700.
+        final pillText = find.byWidgetPredicate(
+          (w) =>
+              w is Text &&
+              w.data == 'RPE' &&
+              w.style?.fontSize == 8 &&
+              w.style?.fontWeight == FontWeight.w900,
+        );
         expect(pillText, findsOneWidget);
 
         final textWidget = tester.widget<Text>(pillText);
@@ -127,7 +149,15 @@ double _intrinsicTextWidth(WidgetTester tester, String text) {
   final painter = TextPainter(
     text: TextSpan(
       text: text,
-      style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w900),
+      // Same family as the pill so the two are measured on the same metrics.
+      // In the test environment 'SpaceGrotesk' is not a loaded font, so both
+      // fall back identically — but keeping the family explicit means this
+      // comparison stays valid if the real font is ever bundled for tests.
+      style: const TextStyle(
+        fontSize: 8,
+        fontWeight: FontWeight.w900,
+        fontFamily: AppTypography.displayFontFamily,
+      ),
     ),
     textDirection: TextDirection.ltr,
     maxLines: 1,
@@ -135,85 +165,136 @@ double _intrinsicTextWidth(WidgetTester tester, String text) {
   return painter.width;
 }
 
-/// Mirrors the `rpeStack` from active_exercise_card.dart after the P1-4 fix:
-/// TextField + a mode pill that is painted, not laid out, outside the stack.
-class _RpeChipHarness extends StatelessWidget {
+/// The REAL widget, mounted the way `ActiveExerciseCard` mounts it: inside the
+/// widescreen input `Row`, sharing the width with the two other fields, the icon
+/// button and the LOG SET button.
+///
+/// This used to be a hand-copied replica of the layout. That was worse than
+/// useless: a replica can pass while the shipping widget is clipped, which is
+/// exactly how the "RPS" screenshot shipped in the first place. Exercising
+/// [RpeModeStack] itself means this suite fails if the widget regresses.
+class _RpeChipHarness extends StatefulWidget {
   const _RpeChipHarness();
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const Expanded(flex: 5, child: _FakeNumberField(label: 'REPS')),
-        const SizedBox(width: 6),
-        const Expanded(flex: 6, child: _FakeNumberField(label: 'WEIGHT (KG)')),
-        const SizedBox(width: 6),
-        Expanded(
-          flex: 6,
-          child: Stack(
-            alignment: Alignment.centerRight,
-            clipBehavior: Clip.none,
-            children: [
-              const _FakeNumberField(label: 'RPE'),
-              Positioned.fill(
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: Transform.translate(
-                    offset: const Offset(4, 0),
-                    child: Container(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Text(
-                        'RPE',
-                        maxLines: 1,
-                        softWrap: false,
-                        style:
-                            TextStyle(fontSize: 8, fontWeight: FontWeight.w900),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 4),
-        const SizedBox(width: 48, height: 48),
-        const SizedBox(width: 4),
-        const SizedBox(width: 96, height: 48),
-      ],
-    );
-  }
+  State<_RpeChipHarness> createState() => _RpeChipHarnessState();
 }
 
-/// The widescreen input row, reproducing the fixed flex allocation.
-class _InputsRowHarness extends StatelessWidget {
-  const _InputsRowHarness();
+class _RpeChipHarnessState extends State<_RpeChipHarness> {
+  // Owned by the State so it is disposed. Building a controller inside build()
+  // would allocate and leak a fresh one on every rebuild.
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        children: [
-          Expanded(flex: 5, child: _FakeNumberField(label: 'REPS')),
-          SizedBox(width: 6),
-          Expanded(flex: 6, child: _FakeNumberField(label: 'WEIGHT (KG)')),
-          SizedBox(width: 6),
-          Expanded(flex: 6, child: _FakeNumberField(label: 'RPE')),
-          SizedBox(width: 4),
-          SizedBox(width: 48, height: 48),
-          SizedBox(width: 4),
-          SizedBox(width: 96, height: 48),
-        ],
+    return Theme(
+      data: ThemeData(
+        extensions: <AppThemeTokens>[AppThemeTokens.dark],
+      ),
+      child: Builder(
+        builder: (context) {
+          final tokens =
+              Theme.of(context).extension<AppThemeTokens>() ?? AppThemeTokens.dark;
+          return Row(
+            children: [
+              const Expanded(flex: 5, child: _FakeNumberField(label: 'REPS')),
+              const SizedBox(width: 6),
+              const Expanded(
+                flex: 6,
+                child: _FakeNumberField(label: 'WEIGHT (KG)'),
+              ),
+              const SizedBox(width: 6),
+              // The real stack, with the same flex the card gives it.
+              Expanded(
+                flex: 6,
+                child: RpeModeStack(
+                  controller: _controller,
+                  isRirMode: false,
+                  tokens: tokens,
+                  onToggle: () {},
+                ),
+              ),
+              const SizedBox(width: 4),
+              const SizedBox(width: 48, height: 48),
+              const SizedBox(width: 4),
+              const SizedBox(width: 96, height: 48),
+            ],
+          );
+        },
       ),
     );
   }
 }
 
+/// The widescreen input row, reproducing the fixed flex allocation.
+class _InputsRowHarness extends StatefulWidget {
+  const _InputsRowHarness();
+
+  @override
+  State<_InputsRowHarness> createState() => _InputsRowHarnessState();
+}
+
+class _InputsRowHarnessState extends State<_InputsRowHarness> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Theme(
+      data: ThemeData(
+        extensions: <AppThemeTokens>[AppThemeTokens.dark],
+      ),
+      child: Builder(
+        builder: (context) {
+          final tokens =
+              Theme.of(context).extension<AppThemeTokens>() ?? AppThemeTokens.dark;
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                const Expanded(flex: 5, child: _FakeNumberField(label: 'REPS')),
+                const SizedBox(width: 6),
+                const Expanded(
+                  flex: 6,
+                  child: _FakeNumberField(label: 'WEIGHT (KG)'),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  flex: 6,
+                  child: RpeModeStack(
+                    controller: _controller,
+                    isRirMode: false,
+                    tokens: tokens,
+                    onToggle: () {},
+                  ),
+                ),
+                const SizedBox(width: 4),
+                const SizedBox(width: 48, height: 48),
+                const SizedBox(width: 4),
+                const SizedBox(width: 96, height: 48),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// A plain numeric field standing in for the card's other inputs. Its label is
+/// deliberately NOT 'RPE' — the pill lookup is scoped by ancestor, but keeping
+/// the labels distinct removes the ambiguity at the source.
 class _FakeNumberField extends StatelessWidget {
   const _FakeNumberField({required this.label});
 

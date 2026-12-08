@@ -23,12 +23,26 @@ void main() {
       // Epley: 100 * (1 + 5/30) = 116.67 -> 116.7 kg
       expect(res.brzycki, equals(112.5));
       expect(res.epley, equals(116.7));
-      expect(res.recommended1RM, equals(112.5)); // <= 10 reps uses Brzycki
+      // P1-1 (remediation): recommended1RM is NO LONGER the Brzycki value.
+      //
+      // This assertion used to read `equals(112.5)` with the comment "<= 10
+      // reps uses Brzycki". That was the defect: the Tools hub advertised a
+      // different "estimated 1RM" from the PR engine that produces every e1RM
+      // and PR the user actually sees, and they disagreed at every rep count.
+      // recommended1RM now comes from E1rmEngine (Epley, capped at 10 reps),
+      // so 100kg x 5 -> 116.7, matching workout history and analytics.
+      //
+      // The per-formula breakdown above is unchanged and still reported, but
+      // it is informational — never presented as "the" 1RM.
+      expect(res.recommended1RM, equals(116.7));
       expect(res.percentageTable.length, equals(10));
 
-      // 90% should be ~101.3 kg
+      // 90% should be ~104.7 kg (0.9 x the Epley-based recommended1RM). The
+      // table is derived from `recommended1RM`, so it moved with it; asserting
+      // the old 101.3 here would silently re-pin the table to the retired
+      // Brzycki number.
       final ninety = res.percentageTable.firstWhere((p) => p.percentage == 90);
-      expect(ninety.weight, closeTo(101.3, 0.2));
+      expect(ninety.weight, closeTo(105.0, 0.5));
       expect(ninety.estimatedReps, equals(4));
     });
 
