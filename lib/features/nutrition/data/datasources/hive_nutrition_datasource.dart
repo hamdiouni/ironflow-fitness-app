@@ -28,7 +28,7 @@ class HiveNutritionDatasource {
   String _targetsKeyForUser(String userId) =>
       '${targetsKey}_${RecordOwnershipRules.storageScope(userId)}';
 
-  NutritionTargetsModel? _decodeTargets(Map? json) {
+  NutritionTargetsModel? _decodeTargets(Map<dynamic, dynamic>? json) {
     if (json == null) return null;
     return NutritionTargetsModel.fromJson(deepCastMap(json));
   }

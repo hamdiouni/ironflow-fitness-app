@@ -66,6 +66,18 @@ class ExerciseAliasResolver {
     'pullup': 'pull-up',
     'pushup': 'push-up',
     'chin up': 'chin-up',
+    // Space-separated forms. 'pullup' and 'chin up' were already here but
+    // 'pull up' was not, so the SAME exercise resolved when the user typed
+    // "pullup" and silently failed when they typed "pull up" — which is how
+    // the active-workout picker, manual entry and imported programs all spell
+    // it. A failed catalog lookup leaves primaryRegions empty, and
+    // MuscleRecoveryCalculator drops any exercise with no known regions, so
+    // bodyweight push/pull work contributed nothing to the Body Map.
+    'pull up': 'pull-up',
+    'push up': 'push-up',
+    'pull ups': 'pull-up',
+    'push ups': 'push-up',
+    'chin ups': 'chin-up',
   };
 
   /// Normalizes an exercise name for deterministic lookup.

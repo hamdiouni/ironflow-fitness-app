@@ -22,6 +22,8 @@ import 'package:progression_tracker/core/theme/app_theme_tokens.dart';
 import 'package:progression_tracker/core/utils/validators.dart';
 import 'package:progression_tracker/features/body/domain/services/muscle_recovery_calculator.dart';
 import 'package:progression_tracker/features/workout/domain/entities/entities.dart';
+import 'package:progression_tracker/features/workout/domain/entities/exercise_definition.dart';
+import 'package:progression_tracker/features/workout/domain/services/exercise_catalog.dart';
 import 'package:progression_tracker/features/workout/domain/usecases/workout_metrics.dart';
 import 'package:progression_tracker/features/workout/presentation/widgets/active_workout/active_exercise_card.dart';
 
@@ -280,6 +282,35 @@ void main() {
 
       expect(logged, 0);
       expect(find.textContaining('0 is only valid for bodyweight'), findsOneWidget);
+    });
+  });
+
+  group('P0-4 · the catalog resolves the spellings users actually type', () {
+    // Found while diagnosing a CI failure, not by the audit. 'pullup' was
+    // aliased to 'pull-up' but 'pull up' was not, so the same exercise
+    // resolved or vanished depending on typing. When it vanished the
+    // definition was null, primaryRegions came back empty, and
+    // MuscleRecoveryCalculator skipped the exercise entirely — bodyweight
+    // push/pull work silently contributed nothing to the Body Map.
+    const spellings = {
+      'Pull Up': Equipment.bodyweight,
+      'Pull-Up': Equipment.bodyweight,
+      'Push Up': Equipment.bodyweight,
+      'Push-Up': Equipment.bodyweight,
+      'Chin Up': Equipment.bodyweight,
+    };
+
+    spellings.forEach((spelling, equipment) {
+      test('"$spelling" resolves to a bodyweight definition', () {
+        final definition = ExerciseCatalog.getByName(spelling);
+        expect(
+          definition,
+          isNotNull,
+          reason: '"$spelling" must resolve; an unresolved name drops the '
+              'exercise out of recovery entirely',
+        );
+        expect(definition!.equipment, equipment);
+      });
     });
   });
 }

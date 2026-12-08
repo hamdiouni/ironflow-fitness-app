@@ -38,9 +38,12 @@ import 'package:progression_tracker/features/workout/presentation/widgets/active
 void main() {
   // setSurfaceSize persists for the rest of the file, so every test that sets
   // it must reset it or it silently changes the viewport the next test runs in.
-  tearDown(() async {
-    await TestWidgetsFlutterBinding.instance.setSurfaceSize(null);
-  });
+  //
+  // It must happen INSIDE testWidgets, though: TestWidgetsFlutterBinding
+  // asserts `inTest` at binding.dart:1165 and throws "'inTest': is not true"
+  // when called from a plain tearDown. Reset via addTearDown() registered from
+  // within the test body instead — that runs while the test zone is still live.
+
 
   group('P1-4 · the mode pill is never clipped', () {
     // The widths that matter: 360 is the narrowest common Android width, 390 is
@@ -50,6 +53,7 @@ void main() {
     for (final width in widths) {
       testWidgets('paints fully at ${width.toInt()}px', (tester) async {
         await tester.binding.setSurfaceSize(Size(width, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
 
         await tester.pumpWidget(
           MaterialApp(
@@ -115,6 +119,7 @@ void main() {
   group('P1-4 · the pill does not starve the numeric fields', () {
     testWidgets('RPE field keeps at least 56px at 360px width', (tester) async {
       await tester.binding.setSurfaceSize(const Size(360, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(
         const MaterialApp(

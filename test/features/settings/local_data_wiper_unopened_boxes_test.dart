@@ -51,8 +51,12 @@ void main() {
     }
     Hive.init(tempDir.path);
     HiveManager.resetForTest();
+    // See hive_wipe_type_poisoning_test.dart: without backupDirectoryPath the
+    // encrypted open falls through to path_provider, which needs a live
+    // ServicesBinding and fails in a unit test.
     HiveManager.encryptionService = HiveEncryptionService(
       keyStore: _InMemoryKeyStore(),
+      backupDirectoryPath: tempDir.path,
     );
   });
 

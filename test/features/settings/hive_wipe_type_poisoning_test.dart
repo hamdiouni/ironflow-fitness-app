@@ -93,8 +93,14 @@ void main() {
     // Fresh service (and therefore a fresh cipher cache) per test, backed by
     // memory instead of flutter_secure_storage.
     HiveManager.resetForTest();
+    // backupDirectoryPath matters as much as the key store: _resolveBackupRoot()
+    // falls through to path_provider's getApplicationDocumentsDirectory(), which
+    // needs a live ServicesBinding and throws "Binding has not yet been
+    // initialized" in a pure unit test. Pointing it at tempDir keeps the real
+    // encrypted-open path (including its pre-migration backup probe) intact.
     HiveManager.encryptionService = HiveEncryptionService(
       keyStore: _InMemoryKeyStore(),
+      backupDirectoryPath: tempDir.path,
     );
   });
 

@@ -338,9 +338,8 @@ jobs:
           git add docs/quality/CI_FAILING_TESTS.md
           git diff --quiet && { echo "digest unchanged"; exit 0; }
           git commit -m "chore(ci): failing-test digest for run ${{ github.run_id }} [skip ci]"
-          git push origin "HEAD:${{ github.ref_name }}" \
+          git push origin "HEAD:${{ github.head_ref || github.ref_name }}" \
             || { echo "::warning::digest push failed (permissions or protected branch)"; exit 0; }
-
       - name: Enforce coverage floors & monotonic ratchet
         run: python3 scripts/check_coverage.py coverage/lcov.info --baseline docs/quality/coverage_baseline.json --fail-on-drop
 

@@ -52,7 +52,7 @@ class HiveDietPlanDataSource {
     final box = await _box;
     final resolvedUserId = _resolveUserId(userId);
 
-    Map? json;
+    Map<dynamic, dynamic>? json;
     if (resolvedUserId != null) {
       json = box.get(_scopedKey(resolvedUserId));
       if (json == null) {
