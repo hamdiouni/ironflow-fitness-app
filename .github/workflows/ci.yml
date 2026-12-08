@@ -240,7 +240,21 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
+          # Also leave the diagnostics in the tree so they can be committed
+          # back. Logs and step summaries are both unreachable from outside
+          # this repo's CI (log endpoint 403s, summary endpoint 404s), so the
+          # only reliable channel is git.
+          cp /tmp/test_output.txt "ci-test-output-${{ github.run_id }}.log" || true
+
           exit "$STATUS"
+
+      - name: Upload test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-diagnostics
+          path: ci-test-output-*.log
+          if-no-files-found: ignore
 
       - name: Enforce coverage floors & monotonic ratchet
         run: python3 scripts/check_coverage.py coverage/lcov.info --baseline docs/quality/coverage_baseline.json --fail-on-drop
