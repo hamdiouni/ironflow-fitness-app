@@ -9,6 +9,23 @@ import '../../../../core/utils/record_ownership.dart';
 import '../../../../core/utils/secure_storage_manager.dart';
 import '../../../notifications/domain/services/notification_service.dart';
 
+/// Thrown when a privacy wipe cannot prove that all user data was removed.
+///
+/// P0-8 (remediation). Callers must treat this as a FAILED wipe rather than
+/// reporting success. Silence here means a user who asked to delete their data
+/// still has it on disk.
+class HiveWipeException implements Exception {
+  const HiveWipeException(this.boxNames, this.cause);
+
+  /// Boxes that could not be cleared.
+  final List<String> boxNames;
+  final Object cause;
+
+  @override
+  String toString() =>
+      'HiveWipeException(could not clear ${boxNames.join(", ")}): $cause';
+}
+
 /// Service responsible for wiping user-scoped data across local storage.
 ///
 /// Guaranteed isolation: Never touches bundled food datasets, exercise libraries,
@@ -194,11 +211,36 @@ class LocalDataWiper {
 
   Future<void> _clearBoxSafely(String boxName, {String userId = ''}) async {
     final box = await HiveManager.ensureExistingBoxForWipe(boxName);
-    if (box == null) return;
-    await _wipeEntriesInTypedBox(box, userId);
+    if (box != null) {
+      await _wipeEntriesInTypedBox(box, userId);
+      return;
+    }
+
+    // P0-8 (remediation): the box is on disk but was never opened.
+    //
+    // The previous implementation opened it here as `<dynamic>`, which poisoned
+    // Hive's type cache: a `<Map>` box opened as `<dynamic>` makes every later
+    // `ensureOpen<Map>` throw (`The box "x" is already open and of type
+    // Box<dynamic>`) and that feature stays broken for the rest of the session.
+    // An unopened box holds no in-memory state, so removing the file on disk is
+    // both complete and safe.
+    await _deleteUnopenedBoxFile(boxName);
+  }
+
+  /// Removes a box that Hive has not opened in this process from disk.
+  ///
+  /// Uses [Hive.deleteBoxFromDisk] (`HiveInterface`, hive 2.2.3) rather than
+  /// hand-building `<home>/<name>.hive` paths — no `dynamic` access to the
+  /// private `homePath`, no assumptions about backend or encryption suffixes,
+  /// and it is a no-op when the file is already gone.
+  Future<void> _deleteUnopenedBoxFile(String boxName) async {
+    if (!PlatformFileOps.supportsLocalFileSystem) return;
+    await Hive.deleteBoxFromDisk(boxName);
   }
 
   Future<void> _wipeHiveBoxes(String userId, bool keepAuthSession) async {
+    final failures = <String>[];
+
     for (final boxName in _userScopedBoxNames) {
       // Critical check: Never clear protected bundled datasets
       if (_protectedDatasetBoxes.contains(boxName)) {
@@ -207,9 +249,10 @@ class LocalDataWiper {
       try {
         await _clearBoxSafely(boxName, userId: userId);
       } catch (e) {
-        if (kDebugMode) {
-          AppLogger.debug('⚠️ [LocalDataWiper] Could not clear box $boxName: $e');
-        }
+        // P0-8: do not swallow. A box that cannot be cleared means user data
+        // survives a "delete my data" request, and the caller must be able to
+        // refuse to report success.
+        failures.add(boxName);
       }
     }
 
@@ -246,9 +289,7 @@ class LocalDataWiper {
       try {
         await _clearBoxSafely(userSpecificBoxName);
       } catch (e) {
-        if (kDebugMode) {
-          AppLogger.debug('⚠️ [LocalDataWiper] Could not clear $userSpecificBoxName: $e');
-        }
+        failures.add(userSpecificBoxName);
       }
     }
 
@@ -263,7 +304,16 @@ class LocalDataWiper {
     if (!keepAuthSession) {
       try {
         await _clearBoxSafely(HiveManager.authSessionBox);
-      } catch (_) {}
+      } catch (e) {
+        failures.add(HiveManager.authSessionBox);
+      }
+    }
+
+    if (failures.isNotEmpty) {
+      throw HiveWipeException(
+        failures,
+        StateError('${failures.length} box(es) could not be wiped'),
+      );
     }
   }
 
