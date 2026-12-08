@@ -12,6 +12,26 @@ class MuscleRecoveryCalculator {
 
   static final Map<String, (List<MuscleRegion>, List<MuscleRegion>)> _exerciseTargetCache = {};
 
+  /// Whether [exercise] loads no external weight.
+  ///
+  /// P0-4 (remediation). The catalog is the source of truth when the exercise
+  /// is linked to a definition; otherwise fall back to a conservative name
+  /// heuristic so behaviour is never worse than before the fix.
+  bool _isBodyweightExercise(Exercise exercise) {
+    final definition = ExerciseCatalog.getById(
+      exercise.exerciseDefinitionId ?? '',
+      exerciseName: exercise.name,
+    ) ?? ExerciseCatalog.getByName(exercise.name);
+    if (definition != null) {
+      return definition.equipment == Equipment.bodyweight;
+    }
+    return RegExp(
+      r'\b(pull[- ]?up|chin[- ]?up|push[- ]?up|dip|plank|crunch|sit[- ]?up|'
+      r'burpee|hollow|superman|mountain climber|inverted row|muscle[- ]?up|'
+      r'pistol|glute bridge|nordic)\b',
+    ).hasMatch(exercise.name.toLowerCase());
+  }
+
   /// Calculates recovery metrics and volume history for all 20 anatomical regions
   /// based on the user's completed [workouts] and manual soreness flags.
   Map<MuscleRegion, MuscleRecoveryData> calculate({
@@ -93,7 +113,19 @@ class MuscleRecoveryCalculator {
         double exerciseRpeSum = 0;
         int exerciseRpeCount = 0;
 
+        // P0-4 (remediation): a loadless set on a loaded exercise is bad data,
+        // not a working set. The active-workout card used to default the weight
+        // to `0` and accept it, so historical `0 kg` records exist in users'
+        // databases. Excluding them here corrects recovery without deleting
+        // anything the user stored (remediation rule 11).
+        // Bodyweight exercises legitimately log 0 and must keep counting.
+        final isBodyweightExercise = _isBodyweightExercise(exercise);
+
         for (final set in exercise.sets) {
+          final loadlessOnLoaded =
+              !isBodyweightExercise && set.weight <= 0;
+          if (loadlessOnLoaded) continue;
+
           // Warmups contribute minimal fatigue (20%), working sets contribute 100%
           final weightFactor = set.type == SetType.warmup ? 0.2 : 1.0;
           final setVolume = (set.weight * set.reps) * weightFactor;

@@ -45,8 +45,59 @@ class WorkoutMetrics {
 
   /// Returns true if [set] is a valid working set (non-warmup, positive reps,
   /// and finite non-negative weight).
+  ///
+  /// P0-4 (remediation): this deliberately still accepts `0 kg`, because
+  /// bodyweight exercises are legitimately loadless and this predicate has no
+  /// exercise context. Use [isCountableWorkingSet] for anything that feeds
+  /// volume, e1RM, PR detection or muscle recovery.
   static bool isValidWorkingSet(SetEntry set) {
     return set.type != SetType.warmup && isValidSet(set);
+  }
+
+  /// Returns true if [set] may contribute to volume, e1RM, PR or recovery.
+  ///
+  /// P0-4 (remediation): before the fix, the active-workout card defaulted the
+  /// weight field to `'0'` and accepted `>= 0`, so untouched cards recorded
+  /// `0 kg` working sets that then corrupted every downstream statistic.
+  /// Those records already exist in users' databases. We must not delete user
+  /// data to fix a bug (remediation rule 11), so the correction is applied on
+  /// the **read** path: a loadless set on a loaded exercise is excluded.
+  ///
+  /// [isBodyweight] must be true for exercises that legitimately load nothing.
+  /// When it is false, a zero weight is treated as bad data.
+  static bool isCountableWorkingSet(SetEntry set, {required bool isBodyweight}) {
+    if (!isValidWorkingSet(set)) return false;
+    if (isBodyweight) return true;
+    return isValidLoadedWeight(set.weight);
+  }
+
+  /// Validates that a *loaded* set actually carries load (strictly positive).
+  static bool isValidLoadedWeight(double weight) {
+    return weight.isFinite && weight > 0;
+  }
+
+  /// Returns the working sets of [exercise] that may feed analytics.
+  ///
+  /// Bodyweight is resolved from the exercise's catalog link when present; a
+  /// caller that already knows can pass [isBodyweight] explicitly.
+  static List<SetEntry> countableSetsForExercise(
+    Exercise exercise, {
+    bool? isBodyweight,
+  }) {
+    final bodyweight = isBodyweight ?? _looksBodyweight(exercise);
+    return exercise.sets
+        .where((s) => isCountableWorkingSet(s, isBodyweight: bodyweight))
+        .toList(growable: false);
+  }
+
+  /// Conservative bodyweight heuristic used only when the catalog has no entry.
+  static bool _looksBodyweight(Exercise exercise) {
+    final name = exercise.name.toLowerCase();
+    return RegExp(
+      r'\b(pull[- ]?up|chin[- ]?up|push[- ]?up|dip|plank|crunch|sit[- ]?up|'
+      r'burpee|hollow|superman|mountain climber|inverted row|muscle[- ]?up|'
+      r'pistol|glute bridge|nordic)\b',
+    ).hasMatch(name);
   }
 
   /// Returns all valid working sets for [exercise].

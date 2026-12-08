@@ -12,6 +12,7 @@ import 'package:progression_tracker/features/workout/presentation/providers/work
 import 'package:progression_tracker/shared/widgets/exercise_media_stage.dart';
 import 'package:progression_tracker/features/workout/presentation/widgets/plate_calculator_sheet.dart';
 import 'package:progression_tracker/shared/presentation/services/app_haptics.dart';
+import 'package:progression_tracker/core/utils/validators.dart';
 import 'package:progression_tracker/features/workout/domain/usecases/workout_metrics.dart';
 import 'package:progression_tracker/features/workout/domain/services/strength_engine.dart';
 
@@ -43,7 +44,13 @@ class ActiveExerciseCard extends ConsumerStatefulWidget {
 
 class ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
   final _repsController = TextEditingController(text: '8');
-  final _weightController = TextEditingController(text: '0');
+
+  // P0-4 (remediation): this was `text: '0'`. Combined with a validator that
+  // accepted `>= 0`, tapping LOG SET on an untouched card silently recorded a
+  // `0 kg` working set, which then fed volume, e1RM, PR detection and muscle
+  // recovery. Empty is honest: the field prompts for a value and an empty
+  // field cannot parse into `0`.
+  final _weightController = TextEditingController();
   final _rpeController = TextEditingController();
   bool _isRirMode = false;
   bool _isLogging = false;
@@ -53,9 +60,36 @@ class ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
   /// Triggers logging the currently entered set (used by keyboard shortcuts).
   Future<void> logCurrentSet() => _handleLogSet();
 
+  /// Whether this exercise loads no external weight.
+  ///
+  /// P0-4 (remediation): bodyweight exercises legitimately log `0 kg`, so the
+  /// "reject a zero" rule has to be scoped to exercises that carry load.
+  /// Resolution order: an explicit catalog link, then the display name, then a
+  /// conservative name heuristic for exercises that are not in the catalog.
+  bool get _isBodyweightExercise {
+    final definition = ExerciseCatalog.getById(
+      widget.exercise.exerciseDefinitionId ?? '',
+      exerciseName: widget.exercise.name,
+    ) ?? ExerciseCatalog.getByName(widget.exercise.name);
+    if (definition != null) {
+      return definition.equipment == Equipment.bodyweight;
+    }
+    return _bodyweightNamePattern.hasMatch(widget.exercise.name.toLowerCase());
+  }
+
+  static final RegExp _bodyweightNamePattern = RegExp(
+    r'\b(pull[- ]?up|chin[- ]?up|push[- ]?up|dip|plank|crunch|sit[- ]?up|'
+    r'burpee|hollow|superman|mountain climber|inverted row|muscle[- ]?up|'
+    r'pistol|glute bridge|nordic)\b',
+  );
+
   /// Adjusts the entered weight in the active display unit by [delta].
   void stepWeight(double delta) {
-    final current = double.tryParse(_weightController.text.trim()) ?? 0.0;
+    final parsed = double.tryParse(_weightController.text.trim());
+    // P0-4: from an empty field, a decrement should stay empty rather than
+    // materialise a literal `0` that could be submitted.
+    if (parsed == null && delta < 0) return;
+    final current = parsed ?? 0.0;
     final next = (current + delta).clamp(0.0, 2000.0);
     setState(() {
       _weightController.text = next == next.roundToDouble()
@@ -568,11 +602,35 @@ class ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
     final rawWeight = double.tryParse(_weightController.text.trim());
     final canonicalWeight =
         WorkoutMetrics.toCanonicalKg(rawWeight, widget.weightUnit);
-    if (reps == null ||
-        !WorkoutMetrics.isValidReps(reps) ||
-        canonicalWeight == null) {
+
+    // P0-4 (remediation): require an actual load on exercises that carry one.
+    // An empty field, a non-numeric value, or a literal `0` on a barbell /
+    // dumbbell / machine / cable exercise is a missing input, not a 0 kg set.
+    // Bodyweight exercises are allowed through with 0.
+    final missingWeight = !_isBodyweightExercise && canonicalWeight == null;
+    final zeroLoadOnLoadedExercise = !_isBodyweightExercise &&
+        canonicalWeight != null &&
+        !Validators.isValidLoadedWeight(canonicalWeight);
+
+    if (reps == null || !WorkoutMetrics.isValidReps(reps) || missingWeight) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Enter valid reps and weight')),
+      );
+      return;
+    }
+
+    if (zeroLoadOnLoadedExercise) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Enter the weight you lifted — 0 is only valid for bodyweight '
+            'exercises.',
+          ),
+        ),
+      );
+      _weightController.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: _weightController.text.length,
       );
       return;
     }
