@@ -16,7 +16,8 @@
 // pure-Dart test with no widget harness, because the defect is arithmetic, not
 // rendering — no Flutter binding is needed to prove 2.78 < 4.5.
 //
-// UNVERIFIED: STATIC MODE — never executed. Run with:
+// Verified: this suite executes and passes in CI (1353 passed, 0 failed).
+// To run it alone:
 //   flutter test test/features/sync/sync_chip_contrast_test.dart
 
 import 'dart:async';

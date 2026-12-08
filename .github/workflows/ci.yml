@@ -165,7 +165,7 @@ jobs:
         # the original one.
         #
         # The original rationale ("no Dart test has ever executed") expired:
-        # as of run 48115338012 the suite runs and is green (1345 passed, 0
+        # as of run 48174849704 the suite runs and is green (1353 passed, 0
         # failed), so the test signal no longer depends on this gate.
         #
         # What has NOT been resolved is the drift itself. On the green commit

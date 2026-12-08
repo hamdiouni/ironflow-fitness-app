@@ -25,7 +25,8 @@
 // untested. This suite asserts the invariant the golden would have caught: the
 // pill is fully painted, at several widths, and no overflow exception is thrown.
 //
-// UNVERIFIED: STATIC MODE — never executed. Run with:
+// Verified: this suite executes and passes in CI (1353 passed, 0 failed).
+// To run it alone:
 //   flutter test test/features/workout/active_workout_rpe_chip_layout_test.dart
 
 import 'package:flutter/material.dart';

@@ -25,7 +25,8 @@
 // weight/height/age/sex/activity/goal combinations, zero differences). What
 // changes is that there is now ONE implementation, so they cannot drift again.
 //
-// UNVERIFIED: STATIC MODE — never executed. Run with:
+// Verified: this suite executes and passes in CI (1353 passed, 0 failed).
+// To run it alone:
 //   flutter test test/features/tools/calorie_math_single_source_test.dart
 
 import 'package:flutter_test/flutter_test.dart';

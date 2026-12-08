@@ -9,8 +9,10 @@
 // so an untouched card produced a persisted 0 kg working set that then
 // inflated recovery volume.
 //
-// UNVERIFIED: written in STATIC MODE — no Flutter SDK was available in the
-// remediation environment, so this file has never been executed. Run with:
+// Verified: this suite executes and passes in CI (1353 passed, 0 failed).
+// It was written without a Flutter SDK, so its before-fix behaviour is
+// argued from the pre-remediation source at 6653df1 rather than observed
+// failing; the assertions themselves now run. To run it alone:
 //   flutter test test/features/workout/zero_weight_set_regression_test.dart
 
 import 'package:flutter/material.dart';

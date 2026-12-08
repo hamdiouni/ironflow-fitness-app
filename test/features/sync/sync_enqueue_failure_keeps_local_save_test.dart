@@ -15,7 +15,8 @@
 //   2. the save future completes (does not rethrow),
 //   3. the failure is reported at ERROR level.
 //
-// UNVERIFIED: STATIC MODE — never executed. Run with:
+// Verified: this suite executes and passes in CI (1353 passed, 0 failed).
+// To run it alone:
 //   flutter test test/features/sync/sync_enqueue_failure_keeps_local_save_test.dart
 
 import 'dart:io';

@@ -11,7 +11,8 @@
 //
 // The first test in each group below fails against that code and passes now.
 //
-// UNVERIFIED: STATIC MODE — never executed. Run with:
+// Verified: this suite executes and passes in CI (1353 passed, 0 failed).
+// To run it alone:
 //   flutter test test/features/auth/auth_session_storage_atomicity_test.dart
 
 import 'dart:io';

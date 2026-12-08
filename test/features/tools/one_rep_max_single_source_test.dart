@@ -19,7 +19,8 @@
 // Two surfaces both labelled "e1RM" / "ESTIMATED 1-REP MAX" told the user two
 // different numbers with no way to know which was authoritative.
 //
-// UNVERIFIED: STATIC MODE — never executed. Run with:
+// Verified: this suite executes and passes in CI (1353 passed, 0 failed).
+// To run it alone:
 //   flutter test test/features/tools/one_rep_max_single_source_test.dart
 
 import 'package:flutter_test/flutter_test.dart';

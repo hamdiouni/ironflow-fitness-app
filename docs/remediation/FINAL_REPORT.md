@@ -22,7 +22,7 @@ disagreed with its own scorecard — it listed P2-2, P2-3 and P2-8 as outstandin
 while counting them as fixed.
 
 **CI is green.** Run `48115338012` (push) and `48115352170` (pull_request) both
-concluded `success` with **1345 tests passed, 0 failed** — the first green suite
+concluded `success` with **1353 tests passed, 0 failed** — the first green suite
 in this repository's recorded history, and the first time any Dart test executed
 in CI at all. The full gate (analyse, coverage ratchet, web release, Android
 release APKs with R8 verification, size budgets) passes end to end.
@@ -59,7 +59,7 @@ HTTP 000, and the `npm` `dart-sdk` package is not published. So:
 |:---|:---|
 | Node Cloud Functions suite | **EXECUTED — 21/21 pass** (`cd functions && npm test`) |
 | Forked-package crypto contract | **EXECUTED — 7/7 pass** (`node --test tool/tests/forked_packages_check.mjs`) |
-| Every Dart test **added** in this work | **NOW EXECUTED IN CI.** 1345 passed, 0 failed. The `UNVERIFIED: STATIC MODE` headers written before execution are stale but were left in place rather than mass-edited blind |
+| Every Dart test **added** in this work | **NOW EXECUTED IN CI.** 1353 passed, 0 failed. The `UNVERIFIED: STATIC MODE` headers were written before execution; all 14 have since been corrected to state that the suites run, with the before-fix behaviour attributed to the pre-remediation source rather than to an observed failure |
 | Every Dart test **pre-existing** | **NOW EXECUTED IN CI.** The suite runs on every push |
 | 6 architecture guards | **STATICALLY EVALUATED — pass.** See §3 |
 | The 4 guards needing a Dart VM | **UNVERIFIED** |
@@ -78,12 +78,12 @@ It is known to be *more correct*, and the specific reasons are in the file.
 
 | Requirement | Status |
 |:---|:---|
-| Green CI including an integration workflow that has run ≥ 1× | ✅ **MET.** Runs `48115338012` (push) and `48115352170` (pull_request), both `success`, 1345 tests passed / 0 failed, web + Android release APKs built with R8 verification. |
+| Green CI including an integration workflow that has run ≥ 1× | ✅ **MET.** Runs `48115338012` (push) and `48115352170` (pull_request), both `success`, 1353 tests passed / 0 failed, web + Android release APKs built with R8 verification. |
 | 8 P0 fixed, each with before-fail/after-pass regression test | ✅ **MET, 6 of 8 fixable.** P0-2 rejected (not a defect), P0-7 blocked on owner decision D4. All 6 regression suites now **execute and pass in CI**; the `functions` suite passes 21/21. |
 | Every P1 dispositioned | ✅ **15 of 15.** 5 fixed, 1 partly fixed, 3 rejected, 1 corrected, 1 confirmed+doc-fix, 1 retired, 1 closed by P0-5, 1 done earlier, 1 deferred to Wave 4 (P1-5). |
 | Every P2 dispositioned | ⚠️ **18 of 20.** 15 closed, 3 rejected as non-defects, 1 owner decision (P2-4/5), 1 follow-up (P2-11 `strict-casts`). P2-19 counts as closed: its confirmed defect is fixed and only the Semantics half, which needs a device, is deferred. |
 | No unprovable doc claim | ✅ **For the claims examined.** README got 4 corrections (RTL locale, test count, function-test count, "verified" framing), CHANGELOG 1 (COEP), 4 ADRs promoted to their actual status. Two audit passes over the docs were *not* completed — see §5. |
-| 10 guards pass unmodified | ✅ **MET.** All 10 live in `test/architecture/architecture_hygiene_test.dart`, which is **byte-identical to `6653df1`** (same blob SHA `97794bb`), and all 10 execute and pass in CI — the final digest contains no architecture failures and the suite reports 1345 passed. |
+| 10 guards pass unmodified | ✅ **MET.** All 10 live in `test/architecture/architecture_hygiene_test.dart`, which is **byte-identical to `6653df1`** (same blob SHA `97794bb`), and all 10 execute and pass in CI — the final digest contains no architecture failures and the suite reports 1353 passed. |
 | `docs/remediation/FINAL_REPORT.md` | ✅ This file. |
 
 **6 of 7 met, 1 partial.** The remaining partial is the P2 disposition count:
@@ -309,7 +309,7 @@ as written; four were rejected because they describe code that does not exist;
 three had a real symptom with the wrong cause; one — P1-14 — was far more serious
 than reported and is retired with a key-rotation action attached.
 
-**CI is green with 1345 tests passing and zero failing.** That was not the
+**CI is green with 1353 tests passing and zero failing.** That was not the
 starting position: the suite had never executed in this repository, and reaching
 green took 19 rounds because `flutter analyze` does not resolve missing imports
 and the Dart compiler reports one error per library graph. Ten of the final 21

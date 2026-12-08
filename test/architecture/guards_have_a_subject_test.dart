@@ -16,7 +16,7 @@
 // reachable. If someone moves `lib/`, renames a layer directory, or deletes the
 // router, this fails immediately instead of the guards silently going quiet.
 //
-// UNVERIFIED header removed: this suite executed green in CI (1345 passed).
+// Verified: this suite executes and passes in CI.
 
 import 'dart:io';
 
