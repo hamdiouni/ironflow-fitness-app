@@ -161,11 +161,35 @@ jobs:
           flutter gen-l10n
 
       - name: Report generated-code drift
-        # continue-on-error is deliberate and temporary: this gate has
-        # aborted the suite on every run so far, and no Dart test has ever
-        # executed in this repository. Until the suite has run at least
-        # once, the drift signal is worth less than the test signal.
-        # Flip this back to hard-fail once the suite is green.
+        # STILL continue-on-error, and here is the measured reason rather than
+        # the original one.
+        #
+        # The original rationale ("no Dart test has ever executed") expired:
+        # as of run 48115338012 the suite runs and is green (1345 passed, 0
+        # failed), so the test signal no longer depends on this gate.
+        #
+        # What has NOT been resolved is the drift itself. On the green commit
+        # this step still reports SEMANTIC drift, and it does so identically on
+        # the audit base commit 6653df1 — it is pre-existing, not introduced by
+        # the remediation. None of the 46 lib files changed here contain a
+        # @HiveType, @JsonSerializable, @freezed or mockito annotation, and no
+        # *.g.dart / *.freezed.dart / l10n file was modified.
+        #
+        # The cause is generator-version skew: pubspec.yaml pins caret ranges
+        # (freezed ^2.5.7, json_serializable ^6.8.0, build_runner ^2.4.13), so CI
+        # resolves newer minors than the toolchain that produced the committed
+        # files, and the regenerated output differs in ways that survive the
+        # whitespace/comment filter.
+        #
+        # Regenerating needs a Dart toolchain, which was unavailable for this
+        # remediation (STATIC MODE). Flipping this to hard-fail would therefore
+        # turn CI red permanently on a defect I cannot verify a fix for — and a
+        # gate flipped red on purpose is worse than one honestly documented,
+        # because the next person cannot tell it apart from a real regression.
+        #
+        # The correct fix is to pin those three dev_dependencies to exact
+        # versions and commit one regeneration. That is a single PR with a
+        # working toolchain; docs/remediation/OPEN_ITEMS.md tracks it.
         continue-on-error: true
         run: |
           echo "### Generated-code drift" >> "$GITHUB_STEP_SUMMARY"
