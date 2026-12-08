@@ -7,6 +7,8 @@ import 'package:progression_tracker/core/utils/error_handler.dart';
 import 'package:progression_tracker/shared/presentation/components/components.dart';
 import 'package:progression_tracker/features/workout/data/exercise_video_map.dart';
 import 'package:progression_tracker/features/workout/domain/entities/entities.dart';
+import 'package:progression_tracker/features/workout/domain/entities/exercise_definition.dart';
+import 'package:progression_tracker/features/workout/domain/services/exercise_catalog.dart';
 import 'package:progression_tracker/shared/animations/set_completion_animation.dart';
 import 'package:progression_tracker/features/workout/presentation/providers/workout_providers.dart';
 import 'package:progression_tracker/shared/widgets/exercise_media_stage.dart';

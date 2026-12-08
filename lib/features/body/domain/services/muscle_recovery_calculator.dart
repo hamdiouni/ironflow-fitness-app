@@ -3,6 +3,7 @@ import 'package:progression_tracker/features/workout/domain/entities/exercise_de
 import 'package:progression_tracker/features/workout/domain/entities/set_entry.dart';
 import 'package:progression_tracker/features/workout/domain/entities/workout.dart';
 import 'package:progression_tracker/features/workout/domain/services/exercise_catalog.dart';
+import 'package:progression_tracker/features/workout/domain/entities/exercise.dart';
 import '../entities/muscle_recovery_status.dart';
 import '../entities/muscle_region.dart';
 

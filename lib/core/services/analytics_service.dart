@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:progression_tracker/core/utils/app_logger.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:progression_tracker/core/services/telemetry_preferences.dart';

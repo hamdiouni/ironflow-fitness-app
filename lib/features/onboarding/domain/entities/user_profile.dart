@@ -70,9 +70,10 @@ class UserProfile {
 
   /// The full outcome, including which guards fired, for callers that need to
   /// explain the number to the user.
-  CalorieTargetOutcome get calorieOutcome => _calorieOutcome;
+  energy.CalorieTargetOutcome get calorieOutcome => _calorieOutcome;
 
-  CalorieTargetOutcome get _calorieOutcome => energy.computeCalorieTarget(
+  energy.CalorieTargetOutcome get _calorieOutcome =>
+      energy.computeCalorieTarget(
         weightKg: weightKg,
         heightCm: heightCm,
         age: age,
