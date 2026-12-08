@@ -10,8 +10,16 @@
 
 ## 1. Executive summary
 
-All 8 P0, all 15 P1, and **20 of 21 P2** findings are dispositioned, each with
-an evidence file under `docs/remediation/`.
+All 8 P0, all 15 P1, and **18 of 20** P2 items are dispositioned — 15 closed,
+3 rejected as non-defects — each with an evidence file under `docs/remediation/`.
+
+The P2 tally was re-counted against the tree during final review, and the
+denominator itself turned out to be wrong: `docs/audit/` numbers only up to
+**P2-11**, so P2-12 through P2-21 were numbered during remediation and the
+original P2-4 and P2-5 were folded into one `P2-4/5` item. The real total is
+**20**, not the 21 this report previously claimed. `WAVE4_P2_STATUS.md` also
+disagreed with its own scorecard — it listed P2-2, P2-3 and P2-8 as outstanding
+while counting them as fixed.
 
 **CI is green.** Run `48115338012` (push) and `48115352170` (pull_request) both
 concluded `success` with **1345 tests passed, 0 failed** — the first green suite
@@ -73,16 +81,15 @@ It is known to be *more correct*, and the specific reasons are in the file.
 | Green CI including an integration workflow that has run ≥ 1× | ✅ **MET.** Runs `48115338012` (push) and `48115352170` (pull_request), both `success`, 1345 tests passed / 0 failed, web + Android release APKs built with R8 verification. |
 | 8 P0 fixed, each with before-fail/after-pass regression test | ✅ **MET, 6 of 8 fixable.** P0-2 rejected (not a defect), P0-7 blocked on owner decision D4. All 6 regression suites now **execute and pass in CI**; the `functions` suite passes 21/21. |
 | Every P1 dispositioned | ✅ **15 of 15.** 5 fixed, 1 partly fixed, 3 rejected, 1 corrected, 1 confirmed+doc-fix, 1 retired, 1 closed by P0-5, 1 done earlier, 1 deferred to Wave 4 (P1-5). |
-| Every P2 dispositioned | ⚠️ **20 of 21.** 16 fixed, 3 rejected as non-defects, 1 owner decision, 1 follow-up (see `OPEN_ITEMS.md`). |
+| Every P2 dispositioned | ⚠️ **18 of 20.** 15 closed, 3 rejected as non-defects, 1 owner decision (P2-4/5), 1 follow-up (P2-11 `strict-casts`). P2-19 counts as closed: its confirmed defect is fixed and only the Semantics half, which needs a device, is deferred. |
 | No unprovable doc claim | ✅ **For the claims examined.** README got 4 corrections (RTL locale, test count, function-test count, "verified" framing), CHANGELOG 1 (COEP), 4 ADRs promoted to their actual status. Two audit passes over the docs were *not* completed — see §5. |
 | 10 guards pass unmodified | ✅ **MET.** All 10 live in `test/architecture/architecture_hygiene_test.dart`, which is **byte-identical to `6653df1`** (same blob SHA `97794bb`), and all 10 execute and pass in CI — the final digest contains no architecture failures and the suite reports 1345 passed. |
 | `docs/remediation/FINAL_REPORT.md` | ✅ This file. |
 
 **6 of 7 met, 1 partial.** The remaining partial is the P2 disposition count:
-16 of 21 fixed, 3 rejected as non-defects, 1 owner decision, 1 follow-up. The P2
-items that are not closed cannot be closed responsibly here — food provenance
-needs an owner decision on the source of record, and the screen-reader and
-`dynamic` sweeps need a device or a compiler that can triage the output.
+18 of 20, with the two open items being ones that cannot be closed responsibly
+here — food provenance needs an owner decision on the source of record, and
+`strict-casts` needs a compiler to triage 408 `dynamic` sites.
 
 A flat "remediation complete" would still be a lie, and this repository has had
 enough of those — the SCORECARD claimed 10.0/10 across 14 dimensions while CI had

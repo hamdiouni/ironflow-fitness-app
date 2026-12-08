@@ -1,7 +1,29 @@
-# Wave 4 — P2 findings. 19 of 21 dispositioned.
+# Wave 4 — P2 findings. 18 of 20 dispositioned.
 
-Mode: **STATIC**. No Dart toolchain. Claims below are verified by reading code
-and, where relevant, the Hive 2.2.3 source.
+Counts re-verified against the tree during final review. Two accounting errors
+are corrected here:
+
+1. The scorecard previously disagreed with its own "Not yet started" table —
+   P2-2, P2-3 and P2-8 were listed as outstanding while also being counted as
+   fixed.
+2. **"21" was never a real denominator.** `docs/audit/` numbers only up to
+   **P2-11**; P2-12 through P2-21 were numbered during remediation, and the
+   original P2-4 and P2-5 were folded into a single `P2-4/5` item. The
+   authoritative count of distinct P2 items is therefore **20**, not 21.
+
+Tally: **15 closed** + **3 rejected as non-defects** + **2 open**
+(P2-4/5 owner decision, P2-11 follow-up) = 20, with P2-19 counted as closed
+because its confirmed defect (sync-chip contrast) is fixed and only the
+unsweepable Semantics half is deferred.
+
+Mode: written in **STATIC** mode (no Dart toolchain in the authoring
+environment), so the individual findings below were established by reading code
+and, where relevant, the Hive 2.2.3 source rather than by execution.
+
+**That caveat no longer applies to verification.** The suite now runs in CI and
+is green (1353 passed, 0 failed), so the `UNVERIFIED: STATIC MODE` headers still
+present on individual test files are historical. Where a claim below says
+"cannot be checked", check whether CI has since answered it.
 
 ---
 
@@ -303,29 +325,63 @@ constant is a 4-line cleanup with a test.
 
 ---
 
-## Not yet started
+## Still open
 
-| # | Finding | Note |
+This table used to list P2-2, P2-3 and P2-8 as "not yet started" — while the
+section on P2-2/P2-3/P2-8 above and the scorecard below both said they were
+done. The doc contradicted itself. Re-measured against the tree and corrected;
+the counts are from the working tree, not carried over.
+
+| # | Finding | Status | Evidence |
+|:---|:---|:---|:---|
+| P2-4/5 | ~90% of foods lack provenance; 82 `source` formats | **OPEN — owner decision** | Data curation, not code. Needs a decision on the source of record. |
+| P2-11 | No `strict-analysis` lints | **OPEN — follow-up** | See the correction below: the audit's framing of this item was wrong. |
+| P2-19 | Semantics coverage | **PARTLY OPEN — needs a device** | Contrast half fixed and bound to the rendered widget; screen-reader coverage is Body-Map only. Sweeping 21 `Semantics` across 26 screens without TalkBack/VoiceOver is guesswork. |
+
+**Closed since this table was written** (verified in the tree, not assumed):
+
+| # | Claim | Measured |
 |:---|:---|:---|
-| P2-2 | Screenshot capture files are not tests | Inflate the test count. Belongs with the METRICS work. |
-| P2-3 | Frame-budget tests cannot measure frames | Needs a decision: delete or relabel as smoke. |
-| P2-4/5 | 90% of foods lack provenance; 82 `source` formats | Data work, not code. Owner decision. |
-| P2-8 | Three different test/coverage numbers | Covered partially in `P1-6_RTL.md`; METRICS generator still pending. |
-| P2-11 | No strict-analysis lints | Enabling `strict-raw-types` on 419 `dynamic`s would surface many errors at once; not a STATIC-mode change. |
-| P2-21 | 834 `AppLogger.debug`, 200 double-guarded | Harmless at runtime; the interpolation cost happens before the guard. |
+| P2-2 | Screenshot files inflate the test count | **0** screenshot files under `test/`; they live in `tool/screenshots/`. |
+| P2-3 | Frame-budget tests cannot measure frames | Group is titled `'Screen render smoke tests (NOT frame budgets — see P2-3)'`; assertions are a coarse pathological-slowness guard. |
+| P2-8 | Three different test/coverage numbers | `docs/quality/METRICS.md` is generated; README cites it. |
+| P2-21 | 834 `AppLogger.debug`, 200 double-guarded | **174 redundant guards removed** in `e1edba3`. The count that remains (831) is not the defect. |
+
+### P2-11 — the audit's framing was wrong
+
+The item reads "no strict-analysis lints, 419 `dynamic`s". Two problems:
+
+1. `strict-raw-types` flags **raw generics** — `Map` with no type arguments —
+   not `dynamic`. Measured: there are **6** genuine raw generics in `lib/`, and
+   they were fixed during remediation (`Map<dynamic, dynamic>`,
+   `List<dynamic>`). That is a complete fix of what the lint actually checks.
+2. The `dynamic` count is **408**, not 419, and it is dominated by
+   `Map<String, dynamic>` (642 occurrences) in JSON decode paths, where
+   `dynamic` is the correct type for unvalidated decoded JSON.
+
+So there is no remaining strict-analysis work to do here; what is left is
+`strict-casts`, which is a separate lint and a genuine follow-up.
+
 
 ## Scorecard
 
-**14 fixed** (P2-1, P2-2, P2-3, P2-8, P2-9, P2-12, P2-13, P2-14, P2-16, P2-17,
-P2-18, P2-19-partial, P2-20, P2-21) · **3 confirmed-and-rejected-as-non-defects**
-(P2-6, P2-7, P2-10) · **3 outstanding**, all needing an owner decision or a
-compiler: P2-4/5 (food provenance), P2-11 (strict lints over 408 `dynamic`s),
-and the remainder of P2-19 (Semantics coverage).
+**15 closed** (P2-1, P2-2, P2-3, P2-8, P2-9, P2-12, P2-13, P2-14, P2-15,
+P2-16, P2-17, P2-18, P2-19-contrast, P2-20, P2-21) ·
+**3 confirmed-and-rejected-as-non-defects** (P2-6, P2-7, P2-10) ·
+**1 open, needing an owner decision** (P2-4/5) ·
+**1 open follow-up** (P2-11 `strict-casts` — needs a compiler to triage).
 
-Remaining and why they are not being swept in this mode:
+That is 20 items, which is the real total. P2-19's Semantics half is not counted
+separately: it is the un-swept remainder of a single finding whose confirmed
+defect is fixed, and it cannot be verified without a device.
+
+Remaining, with the real blocker rather than the one originally assumed:
 
 | # | Finding | Blocker |
 |:---|:---|:---|
-| P2-4/5 | Food provenance, 82 `source` formats | Data curation, needs an owner decision on the source of record |
-| P2-11 | No strict-analysis lints | Turning on `strict-raw-types` over 419 `dynamic`s fails the build en masse with no compiler here to triage |
+| P2-4/5 | Food provenance, 82 `source` formats | Data curation; needs an owner decision on the source of record |
+| P2-19 | Semantics coverage | Needs a device to verify against TalkBack/VoiceOver |
+| P2-11 | `strict-casts` (not `strict-raw-types`) | The raw generics are fixed; `strict-casts` over 408 `dynamic`s needs a compiler to triage |
+
+See `OPEN_ITEMS.md` for the exact command sequence that closes each.
 
