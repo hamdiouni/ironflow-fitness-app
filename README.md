@@ -10,8 +10,8 @@
 ![Dart](https://img.shields.io/badge/Dart-3.5%2B-0175C2?style=for-the-badge&logo=dart&logoColor=white)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_%7C_Firestore_%7C_Functions_v2-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)
 ![Riverpod](https://img.shields.io/badge/Riverpod-2.6%2B_Notifiers-00B4AB?style=for-the-badge)
-![Tests](https://img.shields.io/badge/Tests-1%2C126_Passing-10B981?style=for-the-badge)
-![Coverage](https://img.shields.io/badge/Coverage-71.73%25-06B6D4?style=for-the-badge)
+![Tests](https://img.shields.io/badge/Tests-unverified-lightgrey?style=for-the-badge)
+![Coverage](https://img.shields.io/badge/Coverage-unverified-lightgrey?style=for-the-badge)
 ![Wasm](https://img.shields.io/badge/WebAssembly-Wasm_Ready-F59E0B?style=for-the-badge)
 ![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
 
@@ -320,7 +320,7 @@ ironflow-fitness-app/
 │   └── main.dart                   # Tiered startup initializer & error boundary
 ├── packages/                       # Wasm-compatible dart:js_interop overrides (flutter_secure_storage_web, flutter_tts)
 ├── scripts/                        # Coverage ratchet (check_coverage.py), perf budgets, no-cache web server
-└── test/                           # 1,211 unit, widget, characterization, a11y, layout & hygiene tests
+└── test/                           # unit, widget, characterization, a11y, layout & hygiene suites (count: docs/quality/METRICS.md)
 ```
 
 ---
@@ -392,24 +392,37 @@ IronFlow uses compile-time `--dart-define-from-file` JSON configurations instead
 
 ## 🧪 Testing & Verification Gates
 
-IronFlow is verified by **1,211 automated tests** across unit, widget, characterization, property-based, accessibility, layout, and architecture hygiene suites, plus **21 Node.js Cloud Functions tests**:
+IronFlow's test tree contains unit, widget, characterization, property-based,
+accessibility, layout, and architecture-hygiene suites, plus a Node.js Cloud
+Functions suite.
 
-> **Status note (remediation 2026-12-08).** These counts are files on disk, not a
-> passing run: CI has not executed a green suite in this repository's history.
-> See `docs/remediation/FINAL_REPORT.md` for what has actually been executed.
-> Generated figures live in `docs/quality/METRICS.md`.
+> **Status (remediation 2026-12-08).** This README deliberately does **not** state
+> a test count or a coverage percentage. There is no executed run to support one:
+> `flutter test` and `flutter analyze` have never been observed to complete in
+> this repository's CI history, so `docs/quality/METRICS.md` reports both as
+> `unavailable` and refuses to carry a stale figure forward. The previously
+> published "1,126 tests" did not match the tree either (the base commit
+> `6653df1` contains 1,124 test declarations). The real count and the real
+> coverage will appear here once a green run produces them.
+>
+> The one suite that **has** been executed in this remediation is the Cloud
+> Functions suite: **21 tests, 21 passing** (`cd functions && npm test`).
 
 ```bash
 # 1. Static Analysis (0 errors, 0 warnings)
 flutter analyze --no-pub --no-fatal-infos lib test
 
-# 2. Architecture Hygiene Guards (10/10 rules: pure-Dart domain, <=800 lines, zero StateNotifier)
+# 2. Architecture Hygiene Guards (pure-Dart domain, <=800 lines, zero StateNotifier)
 flutter test --no-pub test/architecture/architecture_hygiene_test.dart
 
-# 3. Full Flutter Test Suite with Coverage (1,126 tests passing)
+# 3. Full Flutter Test Suite with Coverage
+#    (no pass count is claimed here — see the Status note above)
 flutter test --no-pub --coverage --timeout=60s
 
-# 4. Coverage Ratchet Gate (71.73% overall; enforces per-layer and per-feature floors)
+# 4. Coverage Ratchet Gate (enforces per-layer and per-feature floors)
+#    The floor comes from docs/quality/coverage_baseline.json, a committed
+#    snapshot — it is not a live measurement, and this README no longer
+#    repeats its value as if it were one.
 python scripts/check_coverage.py --baseline docs/quality/coverage_baseline.json --fail-on-drop
 
 # 5. Cloud Functions AI Proxy Suite (10/10 tests passing)

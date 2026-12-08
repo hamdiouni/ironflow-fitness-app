@@ -1,5 +1,31 @@
 # Measured Production Readiness Scorecard — Final Release (v2.0.0)
 
+> ## ⚠️ SUPERSEDED — DO NOT USE AS EVIDENCE
+>
+> **This scorecard is retained for historical reference only.** It was written
+> before remediation and its scores are not supported by evidence. An audit on
+> 2026-12-08 plus a full remediation pass found it internally inconsistent and,
+> on several dimensions, contradicted by the repository.
+>
+> **What is actually verifiable, as of 2026-12-08 (`fa81d7d`):**
+>
+> | Claim here | Reality |
+> |:---|:---|
+> | "955+ automated tests passing (100% pass rate)" | **Unverified.** `flutter test` has never been observed to complete in CI. No run exists to cite. |
+> | "63.40% total coverage" (elsewhere 71.73%) | **Unverified, and inconsistent.** Three different figures circulate (63.40 / 69.27 / 71.73) and none is generated. `docs/quality/METRICS.md` now reports coverage as `unavailable`. |
+> | "`flutter analyze` reports 0 errors, 0 warnings, 0 infos" | **Unverified.** No captured analyzer output exists in the repo. |
+> | Dimension 7: "COOP, **COEP**, CORP" hosting headers | **False.** `grep -c Cross-Origin-Embedder firebase.json` → **0**. COEP was never configured; the CHANGELOG claim was withdrawn in `1dcf29a`. |
+> | Dimension 14: "**RTL layout verified**" | **False.** No `ar` locale exists (`Locale('ar')` → 0 hits). All 7 shipped locales are LTR; the "RTL test" wraps widgets in a hand-built `Directionality` and proves nothing about a shipped configuration. See `docs/remediation/P1-6_RTL.md`. |
+> | Dimension 5: "all 21 non-generated files over 800 LOC decomposed" | **Now true but not by this work's measure** — the count at `6653df1` is not what this line claims ("21" files); the current tree has 0, and the guard is byte-identical to base, so it was already true. |
+> | Dimension 1: "App Check (PlayIntegrity, AppAttest, reCAPTCHA)" | **Misleading.** Attestation providers may be registered client-side, but server enforcement is in monitor mode, not enforced. See `docs/remediation/P1-15_CORRECTION.md`. |
+> | Dimension 12: "Frame render budgets verified (<16ms profile)" | **Unverified.** The frame-budget tests stopwatch `tester.pump()` against a 250 ms bound in a debug VM, which cannot measure frame time (P2-3). |
+>
+> **A 10.0/10 across 14 dimensions, with no executed test run, is the single most
+> damaging documentation claim in this repository** — it is the one a reader is
+> most likely to trust when deciding whether to ship. The scores below are left
+> exactly as written so the record shows what was claimed, but they must not be
+> quoted as fact. See `docs/remediation/FINAL_REPORT.md`.
+
 > Evaluated against concrete repository metrics, passing CI pipelines, automated security gates, and build verification.
 
 | # | Dimension | Initial Wave 0 Score | Final Wave 6 Score | Status | Verified Evidence & Implementations |
