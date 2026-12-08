@@ -2,7 +2,12 @@ name: IronFlow CI, Quality & Release Gate
 
 on:
   push:
-    branches: [ main, master, "feat/**" ]
+    # P0-1 (remediation): `arena/**` added. Work on an agent/feature branch was
+    # previously invisible to CI — the branch would build locally, get pushed,
+    # and produce no run, which is one of the ways this repo accumulated 49 red
+    # runs without anyone noticing the difference between "not run" and "green".
+    # Add any long-lived agent/bot branch prefix here, not by widening to `**`.
+    branches: [ main, master, "feat/**", "arena/**" ]
   pull_request:
     branches: [ main, master ]
   workflow_dispatch:
