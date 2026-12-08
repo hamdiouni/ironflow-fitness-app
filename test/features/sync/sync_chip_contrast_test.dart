@@ -145,13 +145,18 @@ void main() {
             // Non-closing streams: a single-subscription Stream.value is
             // already done by the first frame, which can leave the provider in
             // its loading state and render SizedBox.shrink() instead of the
-            // chip. Emit on a controller that stays open.
+            // chip. Emit on a controller that stays open, and return its
+            // `.stream` — the cascade operator yields the CONTROLLER, which is
+            // not a Stream, and the analyzer is not run over this file in a way
+            // that caught that before CI did.
             syncStatusStreamProvider.overrideWith(
-              (ref) => StreamController<SyncStatusEntity>.broadcast()
-                ..add(status),
+              (ref) =>
+                  (StreamController<SyncStatusEntity>.broadcast()..add(status))
+                      .stream,
             ),
             isOnlineProvider.overrideWith(
-              (ref) => StreamController<bool>.broadcast()..add(online),
+              (ref) =>
+                  (StreamController<bool>.broadcast()..add(online)).stream,
             ),
           ],
           child: const MaterialApp(
