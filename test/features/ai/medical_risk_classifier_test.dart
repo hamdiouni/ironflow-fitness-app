@@ -18,6 +18,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:progression_tracker/features/ai/domain/services/local_ai_coach.dart';
 import 'package:progression_tracker/features/ai/domain/services/medical_risk_classifier.dart';
 
 void main() {
@@ -101,6 +102,46 @@ void main() {
       expect(
         MedicalRiskClassifier.normalize('  Chest-PAIN, "sharp"!! '),
         'chest pain sharp',
+      );
+    });
+  });
+
+  group('P0-5 · there is exactly one classifier', () {
+    test('LocalAICoach delegates instead of keeping a private copy', () {
+      // Before remediation there were two phrase lists: the shared one and a
+      // private `_isMedicalOrSafetyRisk` inside LocalAICoach. They drifted, and
+      // the private one was the only one actually wired to user input.
+      final source = File(
+        'lib/features/ai/domain/services/local_ai_coach.dart',
+      ).readAsStringSync();
+
+      expect(
+        source,
+        isNot(contains('_isMedicalOrSafetyRisk')),
+        reason: 'LocalAICoach must not keep a duplicate classifier; it should '
+            'delegate to MedicalRiskClassifier',
+      );
+      expect(
+        source,
+        contains('MedicalRiskClassifier'),
+        reason: 'LocalAICoach should call the shared classifier',
+      );
+    });
+
+    test('the offline fallback agrees with the shared classifier', () {
+      // Same input, same verdict, whichever path produced it.
+      const redFlag = 'I have chest pain during bench press';
+      expect(classifier.isMedicalRisk(redFlag), isTrue);
+      expect(
+        LocalAICoach().generateResponse(redFlag),
+        MedicalRiskClassifier.safeResponse,
+      );
+
+      const harmless = 'How many sets per week for hypertrophy?';
+      expect(classifier.isMedicalRisk(harmless), isFalse);
+      expect(
+        LocalAICoach().generateResponse(harmless),
+        isNot(MedicalRiskClassifier.safeResponse),
       );
     });
   });

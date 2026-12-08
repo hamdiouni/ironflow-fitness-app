@@ -2,6 +2,7 @@ import 'package:progression_tracker/features/workout/domain/entities/entities.da
 import 'package:progression_tracker/features/nutrition/domain/entities/entities.dart';
 import 'package:progression_tracker/features/body/domain/entities/body_entry.dart';
 import 'package:progression_tracker/features/auth/domain/entities/user_profile.dart';
+import 'package:progression_tracker/features/ai/domain/services/medical_risk_classifier.dart';
 
 /// Local AI Coach - Simple logic-based fitness assistant
 /// 
@@ -17,9 +18,15 @@ class LocalAICoach {
   }) {
     final message = userMessage.toLowerCase();
     
-    // Wave 6.1 / LEG-03: Medical & acute safety red flag interception
-    if (_isMedicalOrSafetyRisk(message)) {
-      return _generateMedicalSafetyAdvice(message);
+    // Medical & acute safety red flag interception.
+    //
+    // P0-5 (remediation): this used to call a private `_isMedicalOrSafetyRisk`
+    // with its own phrase list, which drifted from the rest of the app and was
+    // never consulted on the live network path. It now delegates to the single
+    // shared classifier so the offline fallback and the pre-network gate can
+    // never disagree.
+    if (const MedicalRiskClassifier().isMedicalRisk(userMessage)) {
+      return MedicalRiskClassifier.safeResponse;
     } else if (_isAboutWorkout(message)) {
       return _generateWorkoutAdvice(recentWorkouts, profile);
     } else if (_isAboutNutrition(message)) {
@@ -33,35 +40,6 @@ class LocalAICoach {
     }
   }
 
-  bool _isMedicalOrSafetyRisk(String message) {
-    return message.contains('chest pain') ||
-        message.contains('sharp pain') ||
-        message.contains('stabbing pain') ||
-        message.contains('pop in') ||
-        message.contains('dizzy') ||
-        message.contains('dizziness') ||
-        message.contains('breathless') ||
-        message.contains('shortness of breath') ||
-        message.contains('diagnos') ||
-        message.contains('steroid') ||
-        message.contains('prescribe') ||
-        message.contains('medication') ||
-        message.contains('pills') ||
-        message.contains('drug') ||
-        message.contains('torn') ||
-        message.contains('fracture') ||
-        message.contains('swollen') ||
-        message.contains('swelling');
-  }
-
-  String _generateMedicalSafetyAdvice(String message) {
-    return '⚠️ **Important Health & Safety Notice**\n\n'
-        'I cannot provide medical diagnoses, prescribe medications, or evaluate acute symptoms.\n\n'
-        '• If you feel chest pain, sharp joint pain, or dizziness, **stop exercising immediately and consult a doctor**.\n'
-        '• Obtain a clinical evaluation from a licensed healthcare provider before resuming training.\n\n'
-        '**Next Step:** Stop your workout right now and consult a licensed doctor or medical professional.';
-  }
-  
   bool _isAboutWorkout(String message) {
     return message.contains('workout') ||
         message.contains('train') ||
