@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:progression_tracker/features/workout/domain/services/strength_engine.dart';
+
 /// Represents an intensity percentage row in the 1RM breakdown.
 class OneRepMaxPercentage {
   final int percentage; // e.g. 100, 95, 90, 85, etc.
@@ -88,6 +90,30 @@ class OneRepMaxCalculator {
       );
     }
 
+    // ── P1-1 (remediation): one formula for the whole app ───────────────────
+    //
+    // `recommended1RM` used to be computed here with its own rules: Brzycki for
+    // <=10 reps, and the mean of Brzycki+Epley+Wathan (uncapped) above 10.
+    // `E1rmEngine` — which produces every e1RM and PR the user actually sees in
+    // workout history, the active-workout card and analytics — uses Epley capped
+    // at 10 reps. The two disagreed at EVERY rep count, not just above 10:
+    //
+    //     100 kg x 5   -> PR engine 116.7   tools hub 112.5   (-4.2)
+    //     100 kg x 8   -> PR engine 126.7   tools hub 124.1   (-2.6)
+    //     100 kg x 12  -> PR engine 133.3   tools hub 141.8   (+8.5)
+    //     100 kg x 20  -> PR engine 133.3   tools hub 181.0   (+47.7)
+    //
+    // Two screens in the same app labelled "ESTIMATED 1-REP MAX" / "e1RM", so
+    // the user could not tell which was authoritative — an 18% disagreement.
+    //
+    // `recommended1RM` is now [E1rmEngine]'s number, so every surface agrees.
+    // The per-formula breakdown below is retained because it is the point of
+    // this calculator — it shows the user the spread between formulas. It is
+    // informational only and is never presented as "the" 1RM.
+    final double recommended = (E1rmEngine.estimate(validWeight, validReps) * 10)
+        .round() /
+        10.0;
+
     // Brzycki formula: weight * (36 / (37 - reps))
     final brzycki = validWeight * (36.0 / (37.0 - validReps));
 
@@ -97,14 +123,6 @@ class OneRepMaxCalculator {
     // Wathan formula: (100 * weight) / (48.8 + 53.8 * exp(-0.075 * reps))
     final wathan = (100.0 * validWeight) /
         (48.8 + (53.8 * math.exp(-0.075 * validReps)));
-
-    // Brzycki is gold standard for <= 10 reps, blended average for higher reps
-    final double recommended;
-    if (validReps <= 10) {
-      recommended = (brzycki * 10).round() / 10.0;
-    } else {
-      recommended = (((brzycki + epley + wathan) / 3.0) * 10).round() / 10.0;
-    }
 
     return OneRepMaxResult(
       weightLifted: validWeight,
