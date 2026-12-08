@@ -37,8 +37,17 @@ class NutritionRepositoryImpl implements NutritionRepository {
     if (callback == null) return;
     try {
       await callback(arg);
-    } catch (e) {
-      AppLogger.debug('Sync enqueue hook failed (local save kept): $e');
+    } catch (e, st) {
+      // P1-10: this is a silent divergence, not routine noise — the local write
+      // is kept and the corresponding cloud action is gone for good. ERROR is
+      // the level that exists for that. (kDebugMode is not needed: AppLogger
+      // already routes through debugPrint, which is compiled out of release.)
+      AppLogger.error(
+        'Local save kept, but sync enqueue failed',
+        tag: 'NutritionSync',
+        error: e,
+        stackTrace: st,
+      );
     }
   }
 
