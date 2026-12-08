@@ -25,16 +25,30 @@ class AuthState {
     this.isAuthenticated = false,
   });
 
+  /// Sentinel meaning "leave [error] unchanged".
+  ///
+  /// P1-13 (remediation). Before this, `copyWith` passed `error: error` with no
+  /// `?? this.error` fallback, so **every** call that omitted `error` silently
+  /// cleared it — e.g. the `state.copyWith(user:…, isAuthenticated:true,
+  /// isLoading:false)` on session restore wiped any error the UI was showing,
+  /// and `clearError()` was indistinguishable from any other transition.
+  ///
+  /// Now the default preserves the error and passing `error: null` clears it,
+  /// so both intents are expressible. All 17 existing call sites keep their
+  /// current behaviour except the ones that genuinely wanted a cleared error,
+  /// which already passed `error: null` explicitly.
+  static const Object _keepError = Object();
+
   AuthState copyWith({
     bool? isLoading,
     User? user,
-    String? error,
+    Object? error = _keepError,
     bool? isAuthenticated,
   }) {
     return AuthState(
       isLoading: isLoading ?? this.isLoading,
       user: user ?? this.user,
-      error: error,
+      error: identical(error, _keepError) ? this.error : error as String?,
       isAuthenticated: isAuthenticated ?? this.isAuthenticated,
     );
   }
