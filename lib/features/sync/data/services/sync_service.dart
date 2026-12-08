@@ -36,8 +36,15 @@ class SyncService implements SyncEngine {
   final bool _enableInitialPush;
 
   /// Compile-time default for the cloud sync feature flag.
+  ///
+  /// P0-6 (remediation), owner default D1: this was `defaultValue: true`, which
+  /// shipped production builds with an unverified network path enabled. The
+  /// write-side wiring is real (SyncedWorkoutRepository + callback enqueues),
+  /// but there is no test proving a round trip lands a document in Firestore,
+  /// and CI had never executed a single test. Default it OFF until that proof
+  /// exists; flipping it back is a one-line change.
   static const bool kDefaultCloudSyncEnabled =
-      bool.fromEnvironment('ENABLE_CLOUD_SYNC', defaultValue: true);
+      bool.fromEnvironment('ENABLE_CLOUD_SYNC', defaultValue: false);
 
   bool _syncEnabled;
 

@@ -19,7 +19,7 @@ Use this checklist before shipping an IronFlow release candidate (`2.0.0+9`).
 
 ## 2. Security, Privacy & Telemetry
 
-- [ ] Release flavor config (`config/production.json`) uses Firebase project `ironflow-5b79d`, `USE_FIREBASE_AUTH: true`, `ENABLE_CLOUD_SYNC: true`, and `ALLOW_DIRECT_AI_KEYS: false`.
+- [ ] Release flavor config (`config/production.json`) uses Firebase project `ironflow-5b79d`, `USE_FIREBASE_AUTH: true`, `ENABLE_CLOUD_SYNC: false` (see the gate note below), and `ALLOW_DIRECT_AI_KEYS: false`.
 - [ ] Analytics and Crashlytics default to **OFF** (`TelemetryPreferences`); explicit opt-in modal (`TelemetryConsentScreen`) is presented after onboarding.
 - [ ] Notification permissions are requested in context (never forced on cold app launch).
 - [ ] Lock-screen rest timer does **NOT** declare or use `SCHEDULE_EXACT_ALARM` or `USE_EXACT_ALARM` (uses standard notification chronometer countdown under ADR-004).
