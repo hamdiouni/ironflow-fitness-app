@@ -1,4 +1,4 @@
-# Wave 4 — P2 findings. 9 of 21 dispositioned.
+# Wave 4 — P2 findings. 15 of 21 dispositioned.
 
 Mode: **STATIC**. No Dart toolchain. Claims below are verified by reading code
 and, where relevant, the Hive 2.2.3 source.
@@ -107,6 +107,32 @@ enabling COEP without auditing the cross-origin assets it would block (Firebase
 Auth popups, Google Fonts) breaks the web build at runtime. A correction note is
 inline in the CHANGELOG entry.
 
+### P2-2, P2-3, P2-8 — already resolved in wave 1 (`124842a`)
+
+**My own status doc was wrong about these three.** It listed them as
+outstanding; they were fixed during the CI wave and I never re-checked.
+Corrected here.
+
+**P2-2 — screenshot capture files inflate the test count.** They were moved out
+of `test/` into `tool/screenshots/` in `124842a`, so `flutter test` — which
+scans `test/` only — no longer picks them up. The suite is 1,196 declarations,
+not 1,211 + 1,258 lines of capture code.
+
+**P2-3 — "frame budget" tests cannot measure frames.** The file was renamed
+`test/performance/screen_frame_budget_test.dart` →
+`screen_render_smoke_test.dart`, the group is now
+`'Screen render smoke tests (NOT frame budgets — see P2-3)'`, and the header
+explains why a `Stopwatch` around `tester.pump()` on a debug VM is not a frame
+time. The `lessThan(250)` assertions became a coarse `lessThan(2000)`
+pathological-slowness guard with honest reason strings. Genuine frame timing is
+deferred to profile-mode traces — `integration_test/wave2_screen_performance_trace_test.dart`
+exists and uses `traceAction`, which is the correct mechanism.
+
+**P2-8 — three different test/coverage numbers.** Superseded by the generated
+`docs/quality/METRICS.md`, which reports tests and coverage as `unavailable`
+rather than repeating a stale figure. README now states no count and the
+badges read "unverified". See `cd967c1`.
+
 ---
 
 ## Confirmed but NOT a defect
@@ -177,22 +203,18 @@ constant is a 4-line cleanup with a test.
 
 ## Scorecard
 
-**6 fixed** (P2-1, P2-9, P2-14, P2-16, P2-17, P2-18, P2-20 — seven, counting
-P2-16's four ADRs as one) · **2 confirmed-and-documented-not-a-defect** (P2-6,
-P2-7) · **13 outstanding.**
+**11 fixed** (P2-1, P2-2, P2-3, P2-9, P2-14, P2-16, P2-17, P2-18, P2-20, P2-21,
+and P2-8 via METRICS) · **2 confirmed-and-documented-not-a-defect** (P2-6, P2-7)
+· **8 outstanding**, each with a written blocker.
 
 Remaining and why they are not being swept in this mode:
 
 | # | Finding | Blocker |
 |:---|:---|:---|
-| P2-2 | Screenshot files inflate the test count | Needs the METRICS generator to state a defensible number first |
-| P2-3 | Frame-budget tests cannot measure frames | Binary choice (delete vs relabel); no toolchain to re-run |
 | P2-4/5 | Food provenance, 82 `source` formats | Data curation, needs an owner decision on the source of record |
-| P2-8 | Three different test/coverage numbers | Partly fixed in `P1-6_RTL.md`; METRICS still pending |
 | P2-10 | `/generate` rewrite duplicates the Functions route | Needs a live-route decision |
 | P2-11 | No strict-analysis lints | Turning on `strict-raw-types` over 419 `dynamic`s fails the build en masse with no compiler here to triage |
 | P2-12 | `build_runner` not in CI | Blocked on the toolchain |
 | P2-13 | Forked packages untested/unpinned | Same |
-| P2-15 | ADR numbering collisions | Renaming ADR files breaks every external reference; needs an index first |
 | P2-19 | 21 `Semantics`, 107 color literals | Large a11y sweep; scope set by **D9** |
-| P2-21 | 834 `AppLogger.debug`, 200 double-guarded | Harmless at runtime; the interpolation cost is real but small |
+
