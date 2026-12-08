@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:progression_tracker/core/utils/app_logger.dart';
 import 'package:progression_tracker/core/utils/record_ownership.dart';
+import '../../domain/sync_feature_flags.dart' as sync_flags;
 import 'package:uuid/uuid.dart';
 
 import '../../../body/data/datasources/hive_body_data_source.dart';
@@ -19,6 +20,7 @@ import '../../domain/entities/sync_status.dart';
 import '../../domain/services/sync_service.dart';
 import '../datasources/firestore_sync_datasource.dart';
 import '../datasources/hive_sync_queue_datasource.dart';
+import 'package:progression_tracker/features/sync/domain/sync_feature_flags.dart';
 
 /// Concrete data-layer synchronization engine implementing [SyncEngine].
 class SyncService implements SyncEngine {
@@ -35,16 +37,10 @@ class SyncService implements SyncEngine {
 
   final bool _enableInitialPush;
 
-  /// Compile-time default for the cloud sync feature flag.
-  ///
-  /// P0-6 (remediation), owner default D1: this was `defaultValue: true`, which
-  /// shipped production builds with an unverified network path enabled. The
-  /// write-side wiring is real (SyncedWorkoutRepository + callback enqueues),
-  /// but there is no test proving a round trip lands a document in Firestore,
-  /// and CI had never executed a single test. Default it OFF until that proof
-  /// exists; flipping it back is a one-line change.
+  /// Cloud sync compile-time default. See `sync_feature_flags.dart` for why
+  /// this is `false`.
   static const bool kDefaultCloudSyncEnabled =
-      bool.fromEnvironment('ENABLE_CLOUD_SYNC', defaultValue: false);
+      sync_flags.kDefaultCloudSyncEnabled;
 
   bool _syncEnabled;
 

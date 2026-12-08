@@ -17,7 +17,7 @@ import 'package:progression_tracker/features/ai/domain/repositories/ai_preferenc
 import 'package:progression_tracker/features/ai/domain/services/ai_coach_action_parser.dart';
 import 'package:progression_tracker/features/ai/domain/services/ai_question_normalizer.dart';
 import 'package:progression_tracker/features/ai/domain/services/local_ai_coach.dart';
-import 'package:progression_tracker/features/ai/domain/services/medical_risk_classifier.dart';
+import 'package:progression_tracker/features/ai/presentation/providers/ai_safety_gate.dart';
 import 'package:progression_tracker/features/ai/presentation/providers/ai_chat_prompt_builder.dart';
 import 'package:progression_tracker/features/auth/domain/entities/user_profile.dart';
 import 'package:progression_tracker/features/auth/presentation/providers/auth_notifier.dart'
@@ -36,14 +36,6 @@ import 'package:uuid/uuid.dart';
 /// Provider for local AI coach service (fallback)
 final localAICoachProvider = Provider<LocalAICoach>((ref) => LocalAICoach());
 
-/// P0-5 (remediation): the medical / acute-safety gate.
-///
-/// This MUST be consulted on the single send entry point, before any network
-/// call, because the previous implementation only applied the check inside
-/// [LocalAICoach] — i.e. only when the app was offline or the call failed. With
-/// a working connection a red-flag prompt went straight to Gemini.
-final medicalRiskClassifierProvider =
-    Provider<MedicalRiskClassifier>((ref) => const MedicalRiskClassifier());
 
 /// Provider for Gemini AI service
 final geminiAIServiceProvider = Provider<GeminiAIService>((ref) {
@@ -223,6 +215,9 @@ class AIChatNotifier extends Notifier<AIChatState> {
   bool _disposed = false;
   final Map<String, Future<void> Function()> _undoCallbacks = {};
 
+  /// P0-5: medical / acute-safety gate, consulted on the single send entry.
+  final AISafetyGate _safetyGate = AISafetyGate();
+
   @override
   AIChatState build() {
     _disposed = false;
@@ -310,33 +305,17 @@ class AIChatNotifier extends Notifier<AIChatState> {
   }) async {
     if (message.trim().isEmpty) return;
 
-    // ── P0-5: medical / acute-safety gate ───────────────────────────────────
-    // Evaluated first, before any repository read, before any network call and
-    // before the message is even marked as in-flight. Deterministic and
-    // purely local. On a hit we return the canned non-diagnostic reply and make
-    // ZERO requests — so the user's daily AI quota is not consumed either.
-    final riskVerdict =
-        ref.read(medicalRiskClassifierProvider).classify(message);
-    if (riskVerdict.isRisk) {
-      AppLogger.warning(
-        '[AI][SAFETY] Blocked a message that matched a medical red flag '
-        '(category=${riskVerdict.category?.name}). No request was sent. '
-        'Matched rule literal: "${riskVerdict.matchedPhrase}".',
-      );
-      final userMessage = ChatMessage(
-        id: const Uuid().v4(),
-        role: 'user',
-        content: message,
-        timestamp: DateTime.now(),
-      );
-      final safetyReply = ChatMessage(
-        id: const Uuid().v4(),
-        role: 'assistant',
-        content: MedicalRiskClassifier.safeResponse,
-        timestamp: DateTime.now(),
-      );
+    // P0-5: medical / acute-safety gate. Evaluated before any repository read,
+    // any network call, and before the message is marked in-flight. On a hit we
+    // append the canned non-diagnostic reply and return — zero requests, so no
+    // AI quota is consumed either. See ai_safety_gate.dart.
+    final safetyDecision = _safetyGate.evaluate(message);
+    if (safetyDecision.blocked) {
       state = state.copyWith(
-        messages: [...state.messages, userMessage, safetyReply],
+        messages: [
+          ...state.messages,
+          ..._safetyGate.blockedMessages(message, safetyDecision),
+        ],
         isLoading: false,
         clearError: true,
         clearStreamingMessage: true,
@@ -344,7 +323,6 @@ class AIChatNotifier extends Notifier<AIChatState> {
       _chatStorage?.saveMessages(state.messages);
       return;
     }
-    // ────────────────────────────────────────────────────────────────────────
 
     var updatedMessages = state.messages;
     if (appendUserMessage) {
