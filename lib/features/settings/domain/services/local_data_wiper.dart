@@ -95,9 +95,7 @@ class LocalDataWiper {
   /// If [keepAuthSession] is false (used by "Delete Account" action),
   /// session storage and secure storage tokens are also eradicated.
   Future<void> wipeAllUserData(String userId, {bool keepAuthSession = false}) async {
-    if (kDebugMode) {
-      AppLogger.debug('🗑️ [LocalDataWiper] Starting local user wipe for: $userId (keepAuth: $keepAuthSession)');
-    }
+    AppLogger.debug('🗑️ [LocalDataWiper] Starting local user wipe for: $userId (keepAuth: $keepAuthSession)');
 
     // 1. Wipe user-scoped Hive boxes
     await _wipeHiveBoxes(userId, keepAuthSession);
@@ -116,9 +114,7 @@ class LocalDataWiper {
     // 5. Wipe user-scoped SharedPreferences flags
     await _wipeUserPreferences(keepAuthSession);
 
-    if (kDebugMode) {
-      AppLogger.debug('✅ [LocalDataWiper] Local user wipe complete for: $userId');
-    }
+    AppLogger.debug('✅ [LocalDataWiper] Local user wipe complete for: $userId');
   }
 
   static bool _belongsToAnotherUser(
@@ -366,9 +362,7 @@ class LocalDataWiper {
         }
       }
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [LocalDataWiper] File wipe note: $e');
-      }
+      AppLogger.debug('⚠️ [LocalDataWiper] File wipe note: $e');
     }
   }
 
@@ -376,9 +370,7 @@ class LocalDataWiper {
     try {
       await _notificationService.cancelAllNotifications();
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [LocalDataWiper] Could not cancel notifications: $e');
-      }
+      AppLogger.debug('⚠️ [LocalDataWiper] Could not cancel notifications: $e');
     }
   }
 
@@ -386,9 +378,7 @@ class LocalDataWiper {
     try {
       await _secureStorage.clearAll();
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [LocalDataWiper] Secure storage clear note: $e');
-      }
+      AppLogger.debug('⚠️ [LocalDataWiper] Secure storage clear note: $e');
     }
   }
 
@@ -418,9 +408,7 @@ class LocalDataWiper {
         await prefs.remove('user_email');
       }
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [LocalDataWiper] SharedPreferences wipe note: $e');
-      }
+      AppLogger.debug('⚠️ [LocalDataWiper] SharedPreferences wipe note: $e');
     }
   }
 }

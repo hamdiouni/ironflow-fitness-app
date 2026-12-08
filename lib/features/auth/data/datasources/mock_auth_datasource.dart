@@ -108,9 +108,7 @@ class MockAuthDataSourceImpl implements AuthRemoteDataSource {
 
   @override
   Future<User> signInWithGoogle() async {
-    if (kDebugMode) {
-      AppLogger.debug('📊 [Auth] Starting Google Sign-In...');
-    }
+    AppLogger.debug('📊 [Auth] Starting Google Sign-In...');
 
     try {
       // Initialize GoogleSignIn with proper configuration
@@ -136,22 +134,16 @@ class MockAuthDataSourceImpl implements AuthRemoteDataSource {
       
       if (googleUser == null) {
         // User cancelled the sign-in
-        if (kDebugMode) {
-          AppLogger.debug('⚠️ [Auth] User cancelled Google Sign-In');
-        }
+        AppLogger.debug('⚠️ [Auth] User cancelled Google Sign-In');
         throw Exception('Sign in cancelled');
       }
 
-      if (kDebugMode) {
-        AppLogger.debug('✅ [Auth] Google account selected: ${googleUser.email}');
-      }
+      AppLogger.debug('✅ [Auth] Google account selected: ${googleUser.email}');
 
       // Get authentication details
       await googleUser.authentication;
       
-      if (kDebugMode) {
-        AppLogger.debug('✅ [Auth] Got authentication tokens');
-      }
+      AppLogger.debug('✅ [Auth] Got authentication tokens');
 
       // Create user from Google account
       final user = User(
@@ -166,17 +158,13 @@ class MockAuthDataSourceImpl implements AuthRemoteDataSource {
       // Save session
       await _sessionStorage.saveSession(user);
       
-      if (kDebugMode) {
-        AppLogger.debug('✅ [Auth] Google Sign-In successful');
-        AppLogger.debug('🔍 [Auth] User: ${user.displayName}');
-      }
+      AppLogger.debug('✅ [Auth] Google Sign-In successful');
+      AppLogger.debug('🔍 [Auth] User: ${user.displayName}');
 
       return user;
     } on Exception catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('❌ [Auth] Google Sign-In failed: $e');
-        AppLogger.debug('🔍 [Auth] Stack trace: ${StackTrace.current}');
-      }
+      AppLogger.debug('❌ [Auth] Google Sign-In failed: $e');
+      AppLogger.debug('🔍 [Auth] Stack trace: ${StackTrace.current}');
       
       // Provide helpful error messages based on the error
       final errorMessage = e.toString();

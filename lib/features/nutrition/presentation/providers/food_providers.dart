@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/catalog/catalog_search_index.dart';
 import '../../../../core/utils/app_logger.dart';
@@ -148,23 +147,17 @@ class CustomFoodsNotifier extends Notifier<AsyncValue<List<FoodItem>>> {
   /// Load custom foods from repository
   Future<void> _loadCustomFoods() async {
     try {
-      if (kDebugMode) {
-        AppLogger.debug('📊 [CustomFoods] Loading custom foods...');
-      }
+      AppLogger.debug('📊 [CustomFoods] Loading custom foods...');
       
       final foods = await _repository.getCustomFoods();
       if (_disposed) return;
       
-      if (kDebugMode) {
-        AppLogger.debug('✅ [CustomFoods] Loaded ${foods.length} custom foods');
-      }
+      AppLogger.debug('✅ [CustomFoods] Loaded ${foods.length} custom foods');
       
       state = AsyncValue.data(foods);
     } catch (e, stackTrace) {
       if (_disposed) return;
-      if (kDebugMode) {
-        AppLogger.debug('❌ [CustomFoods] Failed to load custom foods: $e');
-      }
+      AppLogger.debug('❌ [CustomFoods] Failed to load custom foods: $e');
       state = AsyncValue.error(e, stackTrace);
     }
   }
@@ -172,32 +165,24 @@ class CustomFoodsNotifier extends Notifier<AsyncValue<List<FoodItem>>> {
   /// Add a new custom food
   Future<void> addCustomFood(FoodItem food) async {
     try {
-      if (kDebugMode) {
-        AppLogger.debug('📊 [CustomFoods] Adding custom food: ${food.name}');
-      }
+      AppLogger.debug('📊 [CustomFoods] Adding custom food: ${food.name}');
       
       // Save to repository
       await _repository.saveCustomFood(food);
       
-      if (kDebugMode) {
-        AppLogger.debug('✅ [CustomFoods] Custom food saved to repository');
-      }
+      AppLogger.debug('✅ [CustomFoods] Custom food saved to repository');
       
       // Update state immediately
       state.whenData((currentFoods) {
         final updatedFoods = [...currentFoods, food];
         
-        if (kDebugMode) {
-          AppLogger.debug('✅ [CustomFoods] State updated with new food');
-          AppLogger.debug('🔍 [CustomFoods] Total custom foods: ${updatedFoods.length}');
-        }
+        AppLogger.debug('✅ [CustomFoods] State updated with new food');
+        AppLogger.debug('🔍 [CustomFoods] Total custom foods: ${updatedFoods.length}');
         
         state = AsyncValue.data(updatedFoods);
       });
     } catch (e, stackTrace) {
-      if (kDebugMode) {
-        AppLogger.debug('❌ [CustomFoods] Failed to add custom food: $e');
-      }
+      AppLogger.debug('❌ [CustomFoods] Failed to add custom food: $e');
       state = AsyncValue.error(e, stackTrace);
     }
   }
@@ -205,32 +190,24 @@ class CustomFoodsNotifier extends Notifier<AsyncValue<List<FoodItem>>> {
   /// Delete a custom food
   Future<void> deleteCustomFood(String id) async {
     try {
-      if (kDebugMode) {
-        AppLogger.debug('📊 [CustomFoods] Deleting custom food: $id');
-      }
+      AppLogger.debug('📊 [CustomFoods] Deleting custom food: $id');
       
       // Delete from repository
       await _repository.deleteCustomFood(id);
       
-      if (kDebugMode) {
-        AppLogger.debug('✅ [CustomFoods] Custom food deleted from repository');
-      }
+      AppLogger.debug('✅ [CustomFoods] Custom food deleted from repository');
       
       // Update state immediately
       state.whenData((currentFoods) {
         final updatedFoods = currentFoods.where((f) => f.id != id).toList();
         
-        if (kDebugMode) {
-          AppLogger.debug('✅ [CustomFoods] State updated after deletion');
-          AppLogger.debug('🔍 [CustomFoods] Remaining custom foods: ${updatedFoods.length}');
-        }
+        AppLogger.debug('✅ [CustomFoods] State updated after deletion');
+        AppLogger.debug('🔍 [CustomFoods] Remaining custom foods: ${updatedFoods.length}');
         
         state = AsyncValue.data(updatedFoods);
       });
     } catch (e, stackTrace) {
-      if (kDebugMode) {
-        AppLogger.debug('❌ [CustomFoods] Failed to delete custom food: $e');
-      }
+      AppLogger.debug('❌ [CustomFoods] Failed to delete custom food: $e');
       state = AsyncValue.error(e, stackTrace);
     }
   }

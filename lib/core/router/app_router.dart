@@ -168,15 +168,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           loc == AppRoutes.splash;
       final isOnboarding = loc == AppRoutes.onboarding;
 
-      if (kDebugMode) {
-        AppLogger.debug('🔍 [Router] Redirect check:');
-        AppLogger.debug('  - Location: $loc');
-        AppLogger.debug('  - Authenticated: $isAuthenticated');
-        AppLogger.debug('  - UserId: $userId');
-        AppLogger.debug('  - Onboarded: $isOnboarded');
-        AppLogger.debug('  - Is auth route: $isAuthRoute');
-        AppLogger.debug('  - Is onboarding: $isOnboarding');
-      }
+      AppLogger.debug('🔍 [Router] Redirect check:');
+      AppLogger.debug('  - Location: $loc');
+      AppLogger.debug('  - Authenticated: $isAuthenticated');
+      AppLogger.debug('  - UserId: $userId');
+      AppLogger.debug('  - Onboarded: $isOnboarded');
+      AppLogger.debug('  - Is auth route: $isAuthRoute');
+      AppLogger.debug('  - Is onboarding: $isOnboarding');
 
       // Case 1: Unauthenticated user
       if (!isAuthenticated) {
@@ -184,9 +182,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           // Allow splash, login, and signup
           return null;
         }
-        if (kDebugMode) {
-          AppLogger.debug('⚠️ [Router] Not authenticated, redirecting to login');
-        }
+        AppLogger.debug('⚠️ [Router] Not authenticated, redirecting to login');
         final targetUri = state.uri.toString();
         if (targetUri.isNotEmpty &&
             loc != AppRoutes.home &&
@@ -202,9 +198,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Case 2: Authenticated user who has NOT completed onboarding
       if (!isOnboarded) {
         if (!isOnboarding) {
-          if (kDebugMode) {
-            AppLogger.debug('📊 [Router] Authenticated user needs onboarding -> /onboarding');
-          }
+          AppLogger.debug('📊 [Router] Authenticated user needs onboarding -> /onboarding');
           return AppRoutes.onboarding;
         }
         return null;
@@ -225,9 +219,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         return destination;
       }
 
-      if (kDebugMode) {
-        AppLogger.debug('✅ [Router] No redirect needed');
-      }
+      AppLogger.debug('✅ [Router] No redirect needed');
       return null;
     },
     // P1-12: re-run `redirect` whenever auth identities change. This does NOT

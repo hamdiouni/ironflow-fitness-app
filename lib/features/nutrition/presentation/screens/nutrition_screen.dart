@@ -1,5 +1,4 @@
 import 'package:progression_tracker/core/utils/app_logger.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -110,9 +109,7 @@ class NutritionScreen extends ConsumerWidget {
           dietPlanAsync: dietPlanAsync,
           onDeleteMeal: (mealId) async {
             try {
-              if (kDebugMode) {
-                AppLogger.debug('📊 [Nutrition] Deleting meal: $mealId');
-              }
+              AppLogger.debug('📊 [Nutrition] Deleting meal: $mealId');
               await ref
                   .read(dailyNutritionSummaryProvider(nutritionDayKey(today)).notifier)
                   .deleteMeal(mealId);
@@ -139,9 +136,7 @@ class NutritionScreen extends ConsumerWidget {
           },
           onLogMeal: (meal) async {
             try {
-              if (kDebugMode) {
-                AppLogger.debug('📊 [Nutrition] Logging meal: ${meal.name}');
-              }
+              AppLogger.debug('📊 [Nutrition] Logging meal: ${meal.name}');
 
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(

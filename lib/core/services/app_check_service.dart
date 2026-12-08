@@ -84,9 +84,7 @@ class AppCheckService {
         );
       }
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [AppCheck] Initialization note (staged monitor): $e');
-      }
+      AppLogger.debug('⚠️ [AppCheck] Initialization note (staged monitor): $e');
     }
   }
 
