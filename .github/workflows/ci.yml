@@ -210,7 +210,37 @@ jobs:
         run: flutter analyze --no-fatal-infos
 
       - name: Run unit, widget, golden & E2E journey tests with coverage
-        run: flutter test --no-pub --coverage --timeout=60s
+        # NOT continue-on-error: a failing suite must fail the job. But the test
+        # reporter output is otherwise trapped in a log this project cannot
+        # retrieve (actions log endpoint returns 403 from blob storage), so the
+        # summary is written here as the durable diagnostic surface.
+        run: |
+          set +e
+          flutter test --no-pub --coverage --timeout=60s 2>&1 | tee /tmp/test_output.txt
+          STATUS=${PIPESTATUS[0]}
+
+          {
+            echo "### Test run"
+            grep -E '^\+[0-9]+.*(Some tests failed|All tests passed)|^\+[0-9]+ -[0-9]+' /tmp/test_output.txt | tail -1
+            echo ""
+            if [ "$STATUS" -ne 0 ]; then
+              echo "<details><summary>Failing test files and messages</summary>"
+              echo ""
+              echo '```'
+              grep -E '^[0-9]{2}:[0-9]{2} \+[0-9]+.*\[[0-9]+\]: |Some tests failed|Expected:|  Actual:|Which:' /tmp/test_output.txt | head -400
+              echo '```'
+              echo "</details>"
+              echo ""
+              echo "<details><summary>FAILED lines only</summary>"
+              echo ""
+              echo '```'
+              grep -E '\[E\]|FAILED|Error:' /tmp/test_output.txt | head -400
+              echo '```'
+              echo "</details>"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          exit "$STATUS"
 
       - name: Enforce coverage floors & monotonic ratchet
         run: python3 scripts/check_coverage.py coverage/lcov.info --baseline docs/quality/coverage_baseline.json --fail-on-drop
