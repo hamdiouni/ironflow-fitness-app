@@ -334,7 +334,7 @@ the counts are from the working tree, not carried over.
 
 | # | Finding | Status | Evidence |
 |:---|:---|:---|:---|
-| P2-4/5 | ~90% of foods lack provenance; 82 `source` formats | **OPEN — owner decision** | Data curation, not code. Needs a decision on the source of record. |
+| P2-4/5 | **Audit claim corrected:** all 282 foods have a `source`; the gap is `fdcId` + `microsPer100g` on the 200 generic-USDA entries (82 have both), and 81 unnormalised strings over 2 semantic forms | **OPEN — owner decision** | Not missing attribution. Needs a decision on whether general USDA public-domain attribution suffices, or every food must resolve to an FDC ID. |
 | P2-11 | No `strict-analysis` lints | **OPEN — follow-up** | See the correction below: the audit's framing of this item was wrong. |
 | P2-19 | Semantics coverage | **PARTLY OPEN — needs a device** | Contrast half fixed and bound to the rendered widget; screen-reader coverage is Body-Map only. Sweeping 21 `Semantics` across 26 screens without TalkBack/VoiceOver is guesswork. |
 

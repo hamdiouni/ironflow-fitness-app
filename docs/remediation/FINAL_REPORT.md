@@ -88,8 +88,12 @@ It is known to be *more correct*, and the specific reasons are in the file.
 
 **6 of 7 met, 1 partial.** The remaining partial is the P2 disposition count:
 18 of 20, with the two open items being ones that cannot be closed responsibly
-here — food provenance needs an owner decision on the source of record, and
-`strict-casts` needs a compiler to triage 408 `dynamic` sites.
+here — food provenance needs an owner decision on whether a general USDA
+attribution is acceptable (see the corrected P2-4/5 row above: the audit's
+"~90% lack provenance" was wrong; all 282 entries are attributed), and
+`strict-casts` needs a compiler to triage 408 `dynamic` sites. Note that
+`strict-raw-types` — the other half of P2-11 — is already effectively satisfied:
+zero genuine raw generics remain.
 
 A flat "remediation complete" would still be a lie, and this repository has had
 enough of those — the SCORECARD claimed 10.0/10 across 14 dimensions while CI had
@@ -163,7 +167,7 @@ it, is tracked in **`docs/remediation/OPEN_ITEMS.md`**. The ones that matter mos
 |:---|:---|:---|
 | **—** | **Generated-code drift gate** | Pre-existing, needs a pinned generator toolchain. Measured and scoped in `OPEN_ITEMS.md` §1. |
 | P2-11 | No `strict-casts` / `strict-raw-types` | The six genuine raw generics were fixed. Note the audit's framing was wrong: `strict-raw-types` flags **raw generics**, not the 408 `dynamic`s it cited — and `dynamic` is correct for decoded JSON. |
-| P2-4/5 | ~90% of foods lack provenance; 82 `source` formats | For a nutrition app an unattributable calorie number is a data-integrity problem, not a metric. Needs an owner decision on the source of record. |
+| P2-4/5 | Audit said "~90% of foods lack provenance; 82 `source` formats" — **measured, that is false.** All 282 foods have a `source`; 200 are attributed `USDA FoodData Central (Public Domain)` without an individual FDC ID, 82 carry `USDA FoodData Central (FDC ID <n>)` plus `fdcId` and `microsPer100g`. 81 distinct strings, but only 2 semantic forms. | What is missing is per-item traceability for 200 of 282 and micronutrients for the same 200 — **not** attribution. Needs an owner decision: is a general USDA public-domain attribution acceptable, or must every food resolve to an FDC ID? Only the second is real curation. |
 | P2-19 | 21 `Semantics` across 26 screens | The contrast half is fixed *and now bound to the rendered widget* rather than a copied colour table; screen-reader coverage is still Body-Map-only. |
 | P1-5 | 113 `Text` literals ≥ 6 chars | Deferred to Wave 4 per D3; a real sweep, not a single fix. |
 | P0-7 | Rest alert is inexact | Blocked on D4 (no `USE_EXACT_ALARM`). |
