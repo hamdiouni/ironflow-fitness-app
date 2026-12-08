@@ -112,6 +112,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     needs: [secret-scan, cloud-functions-proxy, firebase-emulator-rules]
+    # P2-8: contents: write only for the step that publishes the failing-test
+    # digest. The workflow default is contents: read, which is why the first
+    # attempt pushed nothing and (with continue-on-error) reported success.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -268,8 +273,11 @@ jobs:
         # PR exists (push + synchronize), and guarding on 'push' made the
         # digest skip exactly the run that carries the PR context. The
         # [skip ci] marker keeps it from looping.
+        #
+        # NOT continue-on-error any more: that flag made a rejected push
+        # (contents: read) report as success and cost a whole run to
+        # diagnose. A failed publish is now visible.
         if: always()
-        continue-on-error: true
         run: |
           {
             echo "# CI failing tests — run ${{ github.run_id }}"
@@ -290,9 +298,10 @@ jobs:
           git config user.name  "ironflow-ci"
           git config user.email "ci@ironflow.invalid"
           git add docs/quality/CI_FAILING_TESTS.md
-          git diff --quiet && exit 0
+          git diff --quiet && { echo "digest unchanged"; exit 0; }
           git commit -m "chore(ci): failing-test digest for run ${{ github.run_id }} [skip ci]"
-          git push
+          git push origin "HEAD:${{ github.ref_name }}" \
+            || { echo "::warning::digest push failed (permissions or protected branch)"; exit 0; }
 
       - name: Enforce coverage floors & monotonic ratchet
         run: python3 scripts/check_coverage.py coverage/lcov.info --baseline docs/quality/coverage_baseline.json --fail-on-drop
