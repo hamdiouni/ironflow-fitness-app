@@ -37,7 +37,10 @@ def lib_dart_files() -> list[pathlib.Path]:
         text=True,
         check=True,
     ).stdout.split()
-    return [REPO / f for f in out if f.endswith(".dart")]
+    # `git ls-files` reports index entries, including paths staged as deleted
+    # but not yet committed. Reading those raised FileNotFoundError mid-run
+    # and aborted the whole guard check, so filter to what is on disk.
+    return [REPO / f for f in out if f.endswith(".dart") and (REPO / f).is_file()]
 
 
 def is_generated(p: pathlib.Path) -> bool:
