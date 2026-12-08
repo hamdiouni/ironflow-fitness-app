@@ -264,7 +264,11 @@ jobs:
       # Guarded to non-PR runs so a bot never pushes into a review branch, and
       # `[skip ci]` keeps it from looping on its own commit.
       - name: Publish failing-test digest to the repo
-        if: always() && github.event_name == 'push'
+        # Enabled for pull_request runs too: CI runs twice per push once a
+        # PR exists (push + synchronize), and guarding on 'push' made the
+        # digest skip exactly the run that carries the PR context. The
+        # [skip ci] marker keeps it from looping.
+        if: always()
         continue-on-error: true
         run: |
           {
