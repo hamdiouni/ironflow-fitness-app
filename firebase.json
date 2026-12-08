@@ -13,6 +13,7 @@
       "**/.*",
       "**/node_modules/**"
     ],
+    "// rewrites": "The /generate route is DELIBERATE, not a duplicate of the Cloud Functions endpoint (P2-10). The AI client treats AI_PROXY_URL as a BASE url and appends /generate unless it already ends in /generate or /aiGenerate. So https://us-central1-<p>.cloudfunctions.net/aiGenerate hits Functions directly (the default), while https://<p>.web.app/generate hits this rewrite on the same origin as the app. Removing it turns that supported configuration into a 404 that the catch-all below would answer with the SPA shell. See docs/remediation/P2-10_CORRECTED.md.",
     "rewrites": [
       {
         "source": "/generate",

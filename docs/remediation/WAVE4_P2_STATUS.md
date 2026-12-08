@@ -1,4 +1,4 @@
-# Wave 4 — P2 findings. 15 of 21 dispositioned.
+# Wave 4 — P2 findings. 16 of 21 dispositioned.
 
 Mode: **STATIC**. No Dart toolchain. Claims below are verified by reading code
 and, where relevant, the Hive 2.2.3 source.
@@ -137,6 +137,24 @@ badges read "unverified". See `cd967c1`.
 
 ## Confirmed but NOT a defect
 
+### P2-10 — "/generate rewrite duplicates the Functions route"
+
+**Rejected.** The observation is right, the conclusion is not. The client treats
+`AI_PROXY_URL` as a **base** URL and appends `/generate` unless it already ends in
+`/generate` or `/aiGenerate` (`gemini_ai_service.dart:224-232`). Two supported
+shapes: the Functions URL directly (the default), or the hosting origin, where
+this rewrite serves the same call on the app's own origin — no CORS preflight,
+the existing `firebase.json` header policy, one domain to pin.
+
+`docs/deployment/PHASE_A_STAGING_RUNBOOK.md:104` documents it as
+`<AI_PROXY_URL>/generate`. Deleting the rewrite would turn that configuration
+into a 404 that the catch-all rewrite answers with the SPA shell — HTML where the
+client expects JSON.
+
+Added an explanatory `"// rewrites"` key in `firebase.json` so the next reader
+does not repeat this audit's mistake of assuming unused-looking config is dead.
+Full reasoning in `P2-10_CORRECTED.md`.
+
 ### P2-6 — "wipe targets a box that does not exist"
 
 **The observation is right; the conclusion is wrong, and the suggested fix would
@@ -194,7 +212,6 @@ constant is a 4-line cleanup with a test.
 | P2-3 | Frame-budget tests cannot measure frames | Needs a decision: delete or relabel as smoke. |
 | P2-4/5 | 90% of foods lack provenance; 82 `source` formats | Data work, not code. Owner decision. |
 | P2-8 | Three different test/coverage numbers | Covered partially in `P1-6_RTL.md`; METRICS generator still pending. |
-| P2-10 | `/generate` rewrite duplicates the Functions route | Needs a live-route decision. |
 | P2-11 | No strict-analysis lints | Enabling `strict-raw-types` on 419 `dynamic`s would surface many errors at once; not a STATIC-mode change. |
 | P2-12 | `build_runner` not in CI | CI work, blocked on the toolchain. |
 | P2-13 | Forked packages untested/unpinned | — |
@@ -203,16 +220,15 @@ constant is a 4-line cleanup with a test.
 
 ## Scorecard
 
-**11 fixed** (P2-1, P2-2, P2-3, P2-9, P2-14, P2-16, P2-17, P2-18, P2-20, P2-21,
-and P2-8 via METRICS) · **2 confirmed-and-documented-not-a-defect** (P2-6, P2-7)
-· **8 outstanding**, each with a written blocker.
+**11 fixed** (P2-1, P2-2, P2-3, P2-8, P2-9, P2-14, P2-16, P2-17, P2-18, P2-20,
+P2-21) · **3 confirmed-and-rejected-as-non-defects** (P2-6, P2-7, P2-10) ·
+**7 outstanding**, each with a written blocker.
 
 Remaining and why they are not being swept in this mode:
 
 | # | Finding | Blocker |
 |:---|:---|:---|
 | P2-4/5 | Food provenance, 82 `source` formats | Data curation, needs an owner decision on the source of record |
-| P2-10 | `/generate` rewrite duplicates the Functions route | Needs a live-route decision |
 | P2-11 | No strict-analysis lints | Turning on `strict-raw-types` over 419 `dynamic`s fails the build en masse with no compiler here to triage |
 | P2-12 | `build_runner` not in CI | Blocked on the toolchain |
 | P2-13 | Forked packages untested/unpinned | Same |
