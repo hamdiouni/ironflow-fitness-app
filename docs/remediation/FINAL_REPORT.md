@@ -75,13 +75,14 @@ It is known to be *more correct*, and the specific reasons are in the file.
 | Every P1 dispositioned | ✅ **15 of 15.** 5 fixed, 1 partly fixed, 3 rejected, 1 corrected, 1 confirmed+doc-fix, 1 retired, 1 closed by P0-5, 1 done earlier, 1 deferred to Wave 4 (P1-5). |
 | Every P2 dispositioned | ⚠️ **20 of 21.** 16 fixed, 3 rejected as non-defects, 1 owner decision, 1 follow-up (see `OPEN_ITEMS.md`). |
 | No unprovable doc claim | ✅ **For the claims examined.** README got 4 corrections (RTL locale, test count, function-test count, "verified" framing), CHANGELOG 1 (COEP), 4 ADRs promoted to their actual status. Two audit passes over the docs were *not* completed — see §5. |
-| 10 guards pass unmodified | ⚠️ **6 verified static, 4 unverifiable.** No guard file was modified: `test/architecture/architecture_hygiene_test.dart` is **byte-identical to `6653df1`**. |
+| 10 guards pass unmodified | ✅ **MET.** All 10 live in `test/architecture/architecture_hygiene_test.dart`, which is **byte-identical to `6653df1`** (same blob SHA `97794bb`), and all 10 execute and pass in CI — the final digest contains no architecture failures and the suite reports 1345 passed. |
 | `docs/remediation/FINAL_REPORT.md` | ✅ This file. |
 
-**5 of 7 met, 2 partially.** Two partials are honest limits rather than
-unfinished work: four architecture guards need a Dart VM this environment did
-not have (though they now run in CI), and two of the seven §5 P2 sweeps cannot be
-done responsibly without a physical device.
+**6 of 7 met, 1 partial.** The remaining partial is the P2 disposition count:
+16 of 21 fixed, 3 rejected as non-defects, 1 owner decision, 1 follow-up. The P2
+items that are not closed cannot be closed responsibly here — food provenance
+needs an owner decision on the source of record, and the screen-reader and
+`dynamic` sweeps need a device or a compiler that can triage the output.
 
 A flat "remediation complete" would still be a lie, and this repository has had
 enough of those — the SCORECARD claimed 10.0/10 across 14 dimensions while CI had
