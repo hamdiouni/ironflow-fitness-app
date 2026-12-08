@@ -1,4 +1,4 @@
-# Wave 4 — P2 findings, first pass. 6 of 21 dispositioned.
+# Wave 4 — P2 findings. 9 of 21 dispositioned.
 
 Mode: **STATIC**. No Dart toolchain. Claims below are verified by reading code
 and, where relevant, the Hive 2.2.3 source.
@@ -41,6 +41,71 @@ a README explaining the provenance, rather than deleted, because two of them
 catalog ingestion workflow.
 
 The audit said "12+"; the actual count is 8.
+
+---
+
+### P2-1 — dead `ImportProgramUseCase`
+
+Deleted (`lib/features/settings/domain/usecases/import_program_use_case.dart`,
+422 lines) and its test, per owner default **D7**.
+
+`grep -rn "ImportProgram" lib` outside its own file → **0**. Four `_convert*`
+methods throw `UnimplementedError`. There is no provider registration and no UI
+caller, so the class is unreachable.
+
+The subtlety the audit did not state: its test file was *not* vacuous. It
+exercised `validateProgramFile` and `getImportPreview`, which genuinely work
+(real format detection and validation), and then had one case explicitly named
+"characterization: conversion methods currently fail safely with
+UnimplementedError message". So the suite documented a half-built feature that
+nothing could reach.
+
+That made D7 a product decision rather than a pure cleanup: the validation half
+is real code. I followed the owner default and deleted both halves, because a
+validator with no importer and no UI is not a feature — and keeping it means
+keeping a 422-line test-locked surface for a flow that cannot be entered. If
+program import is wanted later, the validation logic is recoverable from
+`6653df1` and should be rebuilt alongside the converter.
+
+### P2-18 — dev scratch in `scripts/`
+
+Six files moved to `docs/archive/scripts/` with a README: `fix_freezed.ps1`,
+`remove_freezed.ps1`, `run_web.ps1`, `test_gemini_api.dart`,
+`test_openai_api.dart`, `setup_wave1_worktrees.ps1`. Verified none is referenced
+by any workflow, tool, or Makefile.
+
+`setup_wave1_worktrees.ps1` was the worst of them: it references
+`backend/ai_proxy/`, which was deleted in `0c25376` (P1-14), so it now points at
+a path that no longer exists.
+
+Kept in `scripts/`: `check_coverage.py` and `check_perf_budgets.py` (both in
+CI), `pre-commit-secrets-check.sh` (guard tooling), and the catalog generators.
+
+### P2-16 — ADRs marked "Proposed" for shipped features
+
+The audit said 8 ADRs; the real count is **4**: 001, 003, 004, 006. All four
+decisions are demonstrably shipped:
+
+| ADR | Evidence it is implemented |
+|:---|:---|
+| 001 AI backend proxy | `functions/src/index.ts:29` exports `aiGenerate` |
+| 003 Riverpod notifier, no codegen | 29 `extends Notifier<`, 0 `extends StateNotifier<` |
+| 004 Static catalogs storage engine | `LazyJsonCatalogLoader` at `catalog_search_index.dart:119`, used by `FoodCatalog` |
+| 006 Body map 2D vs 3D | `lib/features/body/presentation/widgets/body_map/` ships 4 files including `body_map_painter.dart` |
+
+All four promoted to **Accepted & Implemented** with the evidence inline, so the
+status is now checkable rather than a claim.
+
+### P2-9 — COEP claimed, absent
+
+CHANGELOG `5.2` claimed `Cross-Origin-Embedder-Policy: require-corp`.
+`firebase.json` sets only COOP, CORP and Cache-Control — `grep -c
+"Cross-Origin-Embedder-Policy"` → **0**.
+
+Per owner default **D8** the false claim is withdrawn, not the header bolted on:
+enabling COEP without auditing the cross-origin assets it would block (Firebase
+Auth popups, Google Fonts) breaks the web build at runtime. A correction note is
+inline in the CHANGELOG entry.
 
 ---
 
@@ -99,22 +164,35 @@ constant is a 4-line cleanup with a test.
 
 | # | Finding | Note |
 |:---|:---|:---|
-| P2-1 | Dead `ImportProgramUseCase` | Owner default **D7** = delete. Straightforward; needs the caller check repeated. |
 | P2-2 | Screenshot capture files are not tests | Inflate the test count. Belongs with the METRICS work. |
 | P2-3 | Frame-budget tests cannot measure frames | Needs a decision: delete or relabel as smoke. |
 | P2-4/5 | 90% of foods lack provenance; 82 `source` formats | Data work, not code. Owner decision. |
 | P2-8 | Three different test/coverage numbers | Covered partially in `P1-6_RTL.md`; METRICS generator still pending. |
-| P2-9 | COEP claimed, absent | Owner default **D8** = drop the false claim. Wave 5. |
 | P2-10 | `/generate` rewrite duplicates the Functions route | Needs a live-route decision. |
 | P2-11 | No strict-analysis lints | Enabling `strict-raw-types` on 419 `dynamic`s would surface many errors at once; not a STATIC-mode change. |
 | P2-12 | `build_runner` not in CI | CI work, blocked on the toolchain. |
 | P2-13 | Forked packages untested/unpinned | — |
-| P2-15/16 | ADR numbering; 8 ADRs say "Proposed" for shipped features | Doc work, Wave 5. |
-| P2-18 | Dev scratch in `scripts/` | `setup_wave1_worktrees.ps1` also references the now-deleted AI proxy. |
 | P2-19 | 21 `Semantics` across 26 screens; 107 color literals | Large; scope decided per **D9** (theme tokens) and the a11y budget. |
 | P2-21 | 834 `AppLogger.debug`, 200 double-guarded | Harmless at runtime; the interpolation cost happens before the guard. |
 
 ## Scorecard
 
-**3 fixed** (P2-14, P2-17, P2-20) · **2 confirmed-and-documented-not-a-defect**
-(P2-6, P2-7) · **16 outstanding.**
+**6 fixed** (P2-1, P2-9, P2-14, P2-16, P2-17, P2-18, P2-20 — seven, counting
+P2-16's four ADRs as one) · **2 confirmed-and-documented-not-a-defect** (P2-6,
+P2-7) · **13 outstanding.**
+
+Remaining and why they are not being swept in this mode:
+
+| # | Finding | Blocker |
+|:---|:---|:---|
+| P2-2 | Screenshot files inflate the test count | Needs the METRICS generator to state a defensible number first |
+| P2-3 | Frame-budget tests cannot measure frames | Binary choice (delete vs relabel); no toolchain to re-run |
+| P2-4/5 | Food provenance, 82 `source` formats | Data curation, needs an owner decision on the source of record |
+| P2-8 | Three different test/coverage numbers | Partly fixed in `P1-6_RTL.md`; METRICS still pending |
+| P2-10 | `/generate` rewrite duplicates the Functions route | Needs a live-route decision |
+| P2-11 | No strict-analysis lints | Turning on `strict-raw-types` over 419 `dynamic`s fails the build en masse with no compiler here to triage |
+| P2-12 | `build_runner` not in CI | Blocked on the toolchain |
+| P2-13 | Forked packages untested/unpinned | Same |
+| P2-15 | ADR numbering collisions | Renaming ADR files breaks every external reference; needs an index first |
+| P2-19 | 21 `Semantics`, 107 color literals | Large a11y sweep; scope set by **D9** |
+| P2-21 | 834 `AppLogger.debug`, 200 double-guarded | Harmless at runtime; the interpolation cost is real but small |

@@ -1,6 +1,6 @@
 # ADR-003: Riverpod 2.x/3.x State Management — Plain `Notifier` vs Code Generation
 
-- **Status**: Proposed (Awaiting Owner Approval before Wave 3.2)
+- **Status**: **Accepted & Implemented.** 29 providers extend `Notifier<`, 0 extend `StateNotifier<`, and there is no codegen in the provider layer. Promoted from "Proposed" during remediation (P2-16).
 - **Date**: 2026-11-05
 - **Wave**: Wave 3.2
 
