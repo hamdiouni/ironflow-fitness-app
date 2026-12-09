@@ -22,6 +22,66 @@ mentions it.
 
 ---
 
+## What I could not do, and why
+
+Read this before the tasks. **Six of the seven are blocked on something that was
+physically absent, not on difficulty** — only Task 7 needs nothing but console
+access. If you have the missing piece, these are ordinary work; if you do not,
+**do not fake them.**
+
+| Blocked on | What that prevented | Which tasks |
+|:---|:---|:---|
+| **No Dart / Flutter / Java toolchain** | Could not run `flutter test`, `flutter analyze`, `pub get`, `build_runner`, or `gen-l10n` even once. Every test claim in this repo came from CI, never from a local run. | 1, 5 |
+| **`pub.dev` unreachable** (egress allowed only github.com, npmjs.org, pypi.org, pythonhosted) | Could not install a single package — so no `build_runner`, no emulator package, no fix that needed a new dependency. | 1, 2, 5 |
+| **No device or emulator** | Could not verify that accessibility labels read sensibly, or that a scheduled notification actually fires. | 4, 6 |
+| **No Firebase project or credentials** | Could not prove a write becomes a Firestore document. This is the entire reason D1 keeps cloud sync off. | 2 |
+| **Owner decisions I must not make for you** | Flipping a production flag, accepting an unattributable calorie, and adding a Play-policy-sensitive permission are all calls with consequences outside the codebase. | 2, 3, 6 |
+
+**Also true of the environment, and the reason this repo has a diagnostic
+digest at all:** CI job logs returned **403**, `$GITHUB_STEP_SUMMARY` returned
+**404** from outside, and artifacts redirected to blob storage and failed with
+**curl exit 35**. The only readable channels were the committed digest
+(`docs/quality/CI_FAILING_TESTS.md`) and the `::error::` annotations API. See
+`FINAL_REPORT.md` §8.
+
+### Things I could not verify, that you should distrust
+
+These are stated as true in the repo but were never executed here. Treat them as
+claims, not facts:
+
+- **The drift gate has never passed.** It reports semantic drift on the current
+  green commit and on the audit base `6653df1`. Nobody has seen it return clean,
+  including me. Task 1 exists because of this.
+- **No test proving cloud sync works exists.** The engine is covered against
+  fakes; the Firestore adapter is never instantiated. Task 2.
+- **`strict-casts` output is unknown.** Never enabled, so the size of the
+  triage is unmeasured. Task 5.
+- **Accessibility was never exercised with a screen reader.** Counts of
+  `Semantics` widgets are not evidence that the app is usable without sight.
+  Task 4.
+- **The `GEMINI_API_KEY` may still be live.** The file was deleted; whether a
+  Worker was ever deployed cannot be determined from this repository. Task 7 is
+  first for that reason.
+
+### What I deliberately did not do
+
+Not everything undone here was blocked. Some were judgment calls, and you should
+know which:
+
+- **Did not flip `kDefaultCloudSyncEnabled`.** A network path nobody has proven
+  should not ship on, and flipping it to make the diff look finished would have
+  hidden the gap.
+- **Did not guess FDC IDs** for the 200 generic foods. A wrong ID is a wrong
+  calorie number — worse than a documented gap.
+- **Did not add `USE_EXACT_ALARM`** against owner default D4, or paper over the
+  rest-timer precision with UI copy nobody approved.
+- **Did not sweep 26 screens** adding `Semantics` wrappers I could not verify.
+  A wrong label is worse than a missing one, because it reads as done.
+- **Did not delete or weaken the guard tests to make CI green** — including
+  `architecture_hygiene_test.dart`, which is byte-identical to `6653df1`.
+
+---
+
 ## Read first
 
 1. `docs/remediation/FINAL_REPORT.md` — what was done; §8 explains the CI
@@ -413,11 +473,24 @@ bypassing the P0-5 safety gate.
 1. If it was ever `wrangler deploy`ed: revoke the key in Google AI Studio, issue a
    new one, delete the Worker in Cloudflare.
 2. Check Gemini billing for unexpected usage.
-3. Confirm nothing in `functions/` or `lib/` still references the retired path:
+3. Confirm nothing still *calls* the retired endpoint. This returns **three
+   hits, all benign** — learn to read them rather than expecting zero:
 
    ```bash
-   grep -rn "ai_proxy\|GEMINI_API_KEY" --include=*.dart --include=*.js --include=*.json \
-     lib/ functions/ 2>/dev/null | grep -v node_modules   # expect: no live reference
+   grep -rn "ai_proxy\|GEMINI_API_KEY" --include=*.dart --include=*.js \
+     --include=*.json lib/ functions/ 2>/dev/null | grep -v node_modules
+   ```
+
+   | hit | verdict |
+   |:---|:---|
+   | `lib/core/config/app_config.dart:15` — `String.fromEnvironment('GEMINI_API_KEY')` | Benign: the key is read at **compile time** from `--dart-define`, never fetched. Worth confirming no build passes a real key into a shipped bundle. |
+   | `gemini_ai_service.dart:118` — an error-message string | Benign: prose, not a call. |
+   | `functions/package.json:12` — `node --test test/ai_proxy.test.mjs` | Benign but **looks alarming**: that test targets `functions/src/proxy_core.mjs`, the *replacement* proxy, which verifies tokens with a real `verifyIdToken` (`proxy_core.mjs:323`). It is not the deleted Worker. Verify it still passes: `cd functions && npm test` → expect **21 pass, 0 fail**. |
+
+   What you are looking for is a **live network call to the Worker's URL** — there
+   is none in `lib/` or `functions/`. Confirm with:
+   ```bash
+   grep -rn "workers.dev\|ai_proxy" --include=*.dart lib/   # expect: no matches
    ```
 
 This needs no toolchain and no device. Do it before anything else.
