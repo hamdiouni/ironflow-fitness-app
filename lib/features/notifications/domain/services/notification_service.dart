@@ -33,9 +33,7 @@ class NotificationService {
 
     // Notifications not supported on Web
     if (kIsWeb) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [Notifications] Not supported on Web platform');
-      }
+      AppLogger.debug('⚠️ [Notifications] Not supported on Web platform');
       _initialized = true;
       return;
     }
@@ -46,13 +44,9 @@ class NotificationService {
       // Initialize timezone database
       tz.initializeTimeZones();
       
-      if (kDebugMode) {
-        AppLogger.debug('✓ [Notifications] Timezone initialized');
-      }
+      AppLogger.debug('✓ [Notifications] Timezone initialized');
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [Notifications] Timezone initialization failed: $e');
-      }
+      AppLogger.debug('⚠️ [Notifications] Timezone initialization failed: $e');
     }
 
     // Android initialization settings
@@ -82,13 +76,9 @@ class NotificationService {
 
       _initialized = true;
       
-      if (kDebugMode) {
-        AppLogger.debug('✓ [Notifications] Service initialized successfully');
-      }
+      AppLogger.debug('✓ [Notifications] Service initialized successfully');
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('❌ [Notifications] Initialization failed: $e');
-      }
+      AppLogger.debug('❌ [Notifications] Initialization failed: $e');
       rethrow;
     }
   }
@@ -107,9 +97,7 @@ class NotificationService {
         return details.notificationResponse?.payload;
       }
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [Notifications] Failed to get launch details: $e');
-      }
+      AppLogger.debug('⚠️ [Notifications] Failed to get launch details: $e');
     }
     return null;
   }
@@ -118,16 +106,12 @@ class NotificationService {
   Future<bool> requestPermissions() async {
     // Not supported on Web
     if (kIsWeb) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [Notifications] Permissions not needed on Web');
-      }
+      AppLogger.debug('⚠️ [Notifications] Permissions not needed on Web');
       return false;
     }
 
     if (!_initialized) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [Notifications] Service not initialized. Call initialize() first.');
-      }
+      AppLogger.debug('⚠️ [Notifications] Service not initialized. Call initialize() first.');
       return false;
     }
 
@@ -138,9 +122,7 @@ class NotificationService {
       
       if (androidPlugin != null) {
         final granted = await androidPlugin.requestNotificationsPermission();
-        if (kDebugMode) {
-          AppLogger.debug('✓ [Notifications] Android permissions: ${granted ?? false}');
-        }
+        AppLogger.debug('✓ [Notifications] Android permissions: ${granted ?? false}');
         return granted ?? false;
       }
 
@@ -154,17 +136,13 @@ class NotificationService {
           badge: true,
           sound: true,
         );
-        if (kDebugMode) {
-          AppLogger.debug('✓ [Notifications] iOS permissions: ${granted ?? false}');
-        }
+        AppLogger.debug('✓ [Notifications] iOS permissions: ${granted ?? false}');
         return granted ?? false;
       }
 
       return true;
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('❌ [Notifications] Permission request failed: $e');
-      }
+      AppLogger.debug('❌ [Notifications] Permission request failed: $e');
       return false;
     }
   }
@@ -183,16 +161,12 @@ class NotificationService {
   Future<void> scheduleWorkoutReminder(TimeOfDayModel time, {bool enabled = true}) async {
     // Not supported on Web
     if (kIsWeb) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [Notifications] Scheduling not supported on Web');
-      }
+      AppLogger.debug('⚠️ [Notifications] Scheduling not supported on Web');
       return;
     }
 
     if (!_initialized) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [Notifications] Service not initialized');
-      }
+      AppLogger.debug('⚠️ [Notifications] Service not initialized');
       return;
     }
 
@@ -231,13 +205,9 @@ class NotificationService {
         payload: 'workout',
       );
       
-      if (kDebugMode) {
-        AppLogger.debug('✓ [Notifications] Workout reminder scheduled for ${time.hour}:${time.minute}');
-      }
+      AppLogger.debug('✓ [Notifications] Workout reminder scheduled for ${time.hour}:${time.minute}');
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('❌ [Notifications] Failed to schedule workout reminder: $e');
-      }
+      AppLogger.debug('❌ [Notifications] Failed to schedule workout reminder: $e');
     }
   }
 
@@ -250,16 +220,12 @@ class NotificationService {
   }) async {
     // Not supported on Web
     if (kIsWeb) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [Notifications] Scheduling not supported on Web');
-      }
+      AppLogger.debug('⚠️ [Notifications] Scheduling not supported on Web');
       return;
     }
 
     if (!_initialized) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [Notifications] Service not initialized');
-      }
+      AppLogger.debug('⚠️ [Notifications] Service not initialized');
       return;
     }
 
@@ -353,13 +319,9 @@ class NotificationService {
         payload: 'meal_dinner',
       );
       
-      if (kDebugMode) {
-        AppLogger.debug('✓ [Notifications] Meal reminders scheduled');
-      }
+      AppLogger.debug('✓ [Notifications] Meal reminders scheduled');
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('❌ [Notifications] Failed to schedule meal reminders: $e');
-      }
+      AppLogger.debug('❌ [Notifications] Failed to schedule meal reminders: $e');
     }
   }
 
@@ -367,16 +329,12 @@ class NotificationService {
   Future<void> scheduleStreakReminder(TimeOfDayModel time, {bool enabled = true}) async {
     // Not supported on Web
     if (kIsWeb) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [Notifications] Scheduling not supported on Web');
-      }
+      AppLogger.debug('⚠️ [Notifications] Scheduling not supported on Web');
       return;
     }
 
     if (!_initialized) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [Notifications] Service not initialized');
-      }
+      AppLogger.debug('⚠️ [Notifications] Service not initialized');
       return;
     }
 
@@ -415,13 +373,9 @@ class NotificationService {
         payload: 'streak',
       );
       
-      if (kDebugMode) {
-        AppLogger.debug('✓ [Notifications] Streak reminder scheduled for ${time.hour}:${time.minute}');
-      }
+      AppLogger.debug('✓ [Notifications] Streak reminder scheduled for ${time.hour}:${time.minute}');
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('❌ [Notifications] Failed to schedule streak reminder: $e');
-      }
+      AppLogger.debug('❌ [Notifications] Failed to schedule streak reminder: $e');
     }
   }
 
@@ -434,16 +388,12 @@ class NotificationService {
   }) async {
     // Not supported on Web
     if (kIsWeb) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [Notifications] Show notification not supported on Web');
-      }
+      AppLogger.debug('⚠️ [Notifications] Show notification not supported on Web');
       return;
     }
 
     if (!_initialized) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [Notifications] Service not initialized');
-      }
+      AppLogger.debug('⚠️ [Notifications] Service not initialized');
       return;
     }
 
@@ -470,9 +420,7 @@ class NotificationService {
         payload: payload,
       );
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('❌ [Notifications] Failed to show notification: $e');
-      }
+      AppLogger.debug('❌ [Notifications] Failed to show notification: $e');
     }
   }
 
@@ -484,9 +432,7 @@ class NotificationService {
     try {
       await _notifications.cancel(workoutReminderId);
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('❌ [Notifications] Failed to cancel workout reminder: $e');
-      }
+      AppLogger.debug('❌ [Notifications] Failed to cancel workout reminder: $e');
     }
   }
 
@@ -500,9 +446,7 @@ class NotificationService {
       await _notifications.cancel(lunchReminderId);
       await _notifications.cancel(dinnerReminderId);
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('❌ [Notifications] Failed to cancel meal reminders: $e');
-      }
+      AppLogger.debug('❌ [Notifications] Failed to cancel meal reminders: $e');
     }
   }
 
@@ -514,9 +458,7 @@ class NotificationService {
     try {
       await _notifications.cancel(streakReminderId);
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('❌ [Notifications] Failed to cancel streak reminder: $e');
-      }
+      AppLogger.debug('❌ [Notifications] Failed to cancel streak reminder: $e');
     }
   }
 
@@ -560,13 +502,9 @@ class NotificationService {
         payload: 'rest_timer',
       );
 
-      if (kDebugMode) {
-        AppLogger.debug('✓ [Notifications] Inexact rest timer scheduled for $targetEndTime');
-      }
+      AppLogger.debug('✓ [Notifications] Inexact rest timer scheduled for $targetEndTime');
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('❌ [Notifications] Failed to schedule rest timer: $e');
-      }
+      AppLogger.debug('❌ [Notifications] Failed to schedule rest timer: $e');
     }
   }
 
@@ -576,13 +514,9 @@ class NotificationService {
 
     try {
       await _notifications.cancel(restTimerNotificationId);
-      if (kDebugMode) {
-        AppLogger.debug('✓ [Notifications] Rest timer notification cancelled');
-      }
+      AppLogger.debug('✓ [Notifications] Rest timer notification cancelled');
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('❌ [Notifications] Failed to cancel rest timer: $e');
-      }
+      AppLogger.debug('❌ [Notifications] Failed to cancel rest timer: $e');
     }
   }
 
@@ -594,9 +528,7 @@ class NotificationService {
     try {
       await _notifications.cancelAll();
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('❌ [Notifications] Failed to cancel all notifications: $e');
-      }
+      AppLogger.debug('❌ [Notifications] Failed to cancel all notifications: $e');
     }
   }
 
@@ -616,9 +548,7 @@ class NotificationService {
 
       return true; // Assume enabled on other platforms
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('❌ [Notifications] Failed to check notification status: $e');
-      }
+      AppLogger.debug('❌ [Notifications] Failed to check notification status: $e');
       return false;
     }
   }

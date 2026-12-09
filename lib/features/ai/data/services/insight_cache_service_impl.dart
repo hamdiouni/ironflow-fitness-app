@@ -63,7 +63,7 @@ class InsightCacheServiceImpl implements InsightCacheService {
     }
   }
 
-  Future<Map?> _cachedDataFor(InsightContext context) async {
+  Future<Map<dynamic, dynamic>?> _cachedDataFor(InsightContext context) async {
     final scopedKey = _getContextKey(context);
     final scopedData = _box!.get(scopedKey);
     if (scopedData != null || _scopeUserId == null) return scopedData;

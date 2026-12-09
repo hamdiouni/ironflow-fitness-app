@@ -40,6 +40,7 @@ import '../../features/workout/domain/entities/exercise.dart';
 import '../../features/tools/presentation/screens/tools_hub_screen.dart';
 import '../../dev/dev_routes.dart';
 
+
 // ---------------------------------------------------------------------------
 // Route path constants
 // ---------------------------------------------------------------------------
@@ -102,7 +103,53 @@ class AppRoutes {
 // Router provider
 // ---------------------------------------------------------------------------
 
+/// Bridges a set of Riverpod providers into a [Listenable] that GoRouter can
+/// use as `refreshListenable`.
+///
+/// P1-12 (remediation). The router read auth with `ref.read` inside `redirect`
+/// and had no `refreshListenable`, so `redirect` only re-ran on navigation. Auth
+/// transitions were therefore invisible to the router:
+///
+/// * `authStateChanges` is implemented at `auth_repository_impl.dart:220` but was
+///   never subscribed, so a token expiry or server-side revocation left the user
+///   sitting on an authenticated screen.
+/// * the explicit sign-out path raced — `settings_dialogs.dart:183` awaits
+///   `signOut()` and then manually calls `router.go('/login')`; if the two
+///   disagree the user stays put.
+/// * deep links evaluated before the async session restore finished fell through
+///   `return null`, then never re-evaluated.
+///
+/// The previous `refreshListenable` was removed because it "caused the router to
+/// rebuild and interrupt navigation". Rebuilding the router was indeed the
+/// problem — but the fix is to *not rebuild the router* and instead let GoRouter
+/// re-run `redirect` when the source data changes, which is what this does.
+///
+/// Only the auth notifier instance is watched, not the whole state object, so
+/// the bridge fires on each auth transition rather than on every rebuild.
+class _RouterRefreshBridge extends ChangeNotifier {
+  _RouterRefreshBridge(Ref ref) {
+    ref.listen<AuthState>(
+      authNotifierProvider,
+      (previous, next) {
+        // AuthState has no value equality (no `==` override), so compare the
+        // two fields that actually drive routing. Without this, every
+        // isLoading/error transition would re-run `redirect`.
+        final authChanged =
+            previous?.isAuthenticated != next.isAuthenticated;
+        final identityChanged = previous?.user?.id != next.user?.id;
+        if (!authChanged && !identityChanged) return;
+        notifyListeners();
+      },
+    );
+  }
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
+  // The router is still built exactly once; `redirect` keeps using `ref.read`
+  // so it always sees the *current* auth state when GoRouter calls it. The
+  // bridge below is what causes GoRouter to call it again after a transition.
+  final refreshBridge = _RouterRefreshBridge(ref);
+  ref.onDispose(refreshBridge.dispose);
   // DON'T watch auth state here - it causes router to rebuild on auth changes
   // Instead, read it directly inside the redirect function
   
@@ -121,15 +168,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           loc == AppRoutes.splash;
       final isOnboarding = loc == AppRoutes.onboarding;
 
-      if (kDebugMode) {
-        AppLogger.debug('🔍 [Router] Redirect check:');
-        AppLogger.debug('  - Location: $loc');
-        AppLogger.debug('  - Authenticated: $isAuthenticated');
-        AppLogger.debug('  - UserId: $userId');
-        AppLogger.debug('  - Onboarded: $isOnboarded');
-        AppLogger.debug('  - Is auth route: $isAuthRoute');
-        AppLogger.debug('  - Is onboarding: $isOnboarding');
-      }
+      AppLogger.debug('🔍 [Router] Redirect check:');
+      AppLogger.debug('  - Location: $loc');
+      AppLogger.debug('  - Authenticated: $isAuthenticated');
+      AppLogger.debug('  - UserId: $userId');
+      AppLogger.debug('  - Onboarded: $isOnboarded');
+      AppLogger.debug('  - Is auth route: $isAuthRoute');
+      AppLogger.debug('  - Is onboarding: $isOnboarding');
 
       // Case 1: Unauthenticated user
       if (!isAuthenticated) {
@@ -137,9 +182,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           // Allow splash, login, and signup
           return null;
         }
-        if (kDebugMode) {
-          AppLogger.debug('⚠️ [Router] Not authenticated, redirecting to login');
-        }
+        AppLogger.debug('⚠️ [Router] Not authenticated, redirecting to login');
         final targetUri = state.uri.toString();
         if (targetUri.isNotEmpty &&
             loc != AppRoutes.home &&
@@ -155,9 +198,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Case 2: Authenticated user who has NOT completed onboarding
       if (!isOnboarded) {
         if (!isOnboarding) {
-          if (kDebugMode) {
-            AppLogger.debug('📊 [Router] Authenticated user needs onboarding -> /onboarding');
-          }
+          AppLogger.debug('📊 [Router] Authenticated user needs onboarding -> /onboarding');
           return AppRoutes.onboarding;
         }
         return null;
@@ -178,14 +219,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         return destination;
       }
 
-      if (kDebugMode) {
-        AppLogger.debug('✅ [Router] No redirect needed');
-      }
+      AppLogger.debug('✅ [Router] No redirect needed');
       return null;
     },
-    // REMOVED: refreshListenable - this was causing the router to rebuild
-    // and interrupt navigation when auth state changed
-    // refreshListenable: _GoRouterRefreshStream(ref.watch(authNotifierProvider.notifier).stream),
+    // P1-12: re-run `redirect` whenever auth identities change. This does NOT
+    // rebuild the router, so the navigation interruption that motivated removing
+    // the previous listener cannot recur.
+    refreshListenable: refreshBridge,
     routes: buildAppRoutes(),
   );
 });

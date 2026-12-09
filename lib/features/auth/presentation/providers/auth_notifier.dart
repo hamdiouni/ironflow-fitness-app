@@ -25,16 +25,30 @@ class AuthState {
     this.isAuthenticated = false,
   });
 
+  /// Sentinel meaning "leave [error] unchanged".
+  ///
+  /// P1-13 (remediation). Before this, `copyWith` passed `error: error` with no
+  /// `?? this.error` fallback, so **every** call that omitted `error` silently
+  /// cleared it — e.g. the `state.copyWith(user:…, isAuthenticated:true,
+  /// isLoading:false)` on session restore wiped any error the UI was showing,
+  /// and `clearError()` was indistinguishable from any other transition.
+  ///
+  /// Now the default preserves the error and passing `error: null` clears it,
+  /// so both intents are expressible. All 17 existing call sites keep their
+  /// current behaviour except the ones that genuinely wanted a cleared error,
+  /// which already passed `error: null` explicitly.
+  static const Object _keepError = Object();
+
   AuthState copyWith({
     bool? isLoading,
     User? user,
-    String? error,
+    Object? error = _keepError,
     bool? isAuthenticated,
   }) {
     return AuthState(
       isLoading: isLoading ?? this.isLoading,
       user: user ?? this.user,
-      error: error,
+      error: identical(error, _keepError) ? this.error : error as String?,
       isAuthenticated: isAuthenticated ?? this.isAuthenticated,
     );
   }
@@ -77,9 +91,7 @@ class AuthNotifier extends Notifier<AuthState> {
 
   /// Check for existing session on app start
   Future<void> _checkExistingSession() async {
-    if (kDebugMode) {
-      AppLogger.debug('📊 [Auth] Checking for existing session...');
-    }
+    AppLogger.debug('📊 [Auth] Checking for existing session...');
 
     try {
       // Try to get current user from repository (which checks session storage)
@@ -87,10 +99,8 @@ class AuthNotifier extends Notifier<AuthState> {
       if (_disposed) return;
 
       if (user != null) {
-        if (kDebugMode) {
-          AppLogger.debug('✅ [Auth] Found existing session');
-          AppLogger.debug('🔍 [Auth] User ID: ${_sanitizeUserId(user.id)}');
-        }
+        AppLogger.debug('✅ [Auth] Found existing session');
+        AppLogger.debug('🔍 [Auth] User ID: ${_sanitizeUserId(user.id)}');
 
         state = state.copyWith(
           user: user,
@@ -98,14 +108,10 @@ class AuthNotifier extends Notifier<AuthState> {
           isLoading: false,
         );
       } else {
-        if (kDebugMode) {
-          AppLogger.debug('📊 [Auth] No existing session found');
-        }
+        AppLogger.debug('📊 [Auth] No existing session found');
       }
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [Auth] Error checking session: $e');
-      }
+      AppLogger.debug('⚠️ [Auth] Error checking session: $e');
       // Don't set error state, just continue as unauthenticated
     }
   }
@@ -116,15 +122,11 @@ class AuthNotifier extends Notifier<AuthState> {
     required String password,
     String? displayName,
   }) async {
-    if (kDebugMode) {
-      AppLogger.debug('📊 [Auth] Starting sign up...');
-      AppLogger.debug('🔍 [Auth] Email domain: ${_sanitizeEmail(email)}');
-    }
+    AppLogger.debug('📊 [Auth] Starting sign up...');
+    AppLogger.debug('🔍 [Auth] Email domain: ${_sanitizeEmail(email)}');
 
     state = state.copyWith(isLoading: true, error: null);
-    if (kDebugMode) {
-      AppLogger.debug('📊 [Auth] State set to loading');
-    }
+    AppLogger.debug('📊 [Auth] State set to loading');
 
     try {
       final user = await _signUpUseCase.call(
@@ -133,10 +135,8 @@ class AuthNotifier extends Notifier<AuthState> {
         displayName: displayName,
       );
 
-      if (kDebugMode) {
-        AppLogger.debug('✅ [Auth] Sign up successful');
-        AppLogger.debug('🔍 [Auth] User ID: ${_sanitizeUserId(user.id)}');
-      }
+      AppLogger.debug('✅ [Auth] Sign up successful');
+      AppLogger.debug('🔍 [Auth] User ID: ${_sanitizeUserId(user.id)}');
 
       state = state.copyWith(
         isLoading: false,
@@ -149,32 +149,22 @@ class AuthNotifier extends Notifier<AuthState> {
       try {
         final analytics = ref.read(analyticsServiceProvider);
         await analytics.logSignUp('email');
-        if (kDebugMode) {
-          AppLogger.debug('📊 [Analytics] Sign up event logged');
-        }
+        AppLogger.debug('📊 [Analytics] Sign up event logged');
       } catch (e) {
-        if (kDebugMode) {
-          AppLogger.debug('⚠️ [Analytics] Failed to log sign up event: $e');
-        }
+        AppLogger.debug('⚠️ [Analytics] Failed to log sign up event: $e');
       }
       
-      if (kDebugMode) {
-        AppLogger.debug('✅ [Auth] State set to authenticated');
-      }
+      AppLogger.debug('✅ [Auth] State set to authenticated');
     } catch (e, stackTrace) {
-      if (kDebugMode) {
-        AppLogger.debug('❌ [Auth] Sign up failed: $e');
-        AppLogger.debug('🔍 [Auth] Stack trace: $stackTrace');
-      }
+      AppLogger.debug('❌ [Auth] Sign up failed: $e');
+      AppLogger.debug('🔍 [Auth] Stack trace: $stackTrace');
       
       state = state.copyWith(
         isLoading: false,
         error: _getUserFriendlyError(e.toString()),
       );
       
-      if (kDebugMode) {
-        AppLogger.debug('📊 [Auth] State set to error');
-      }
+      AppLogger.debug('📊 [Auth] State set to error');
       rethrow;
     }
   }
@@ -184,15 +174,11 @@ class AuthNotifier extends Notifier<AuthState> {
     required String email,
     required String password,
   }) async {
-    if (kDebugMode) {
-      AppLogger.debug('📊 [Auth] Starting sign in...');
-      AppLogger.debug('🔍 [Auth] Email domain: ${_sanitizeEmail(email)}');
-    }
+    AppLogger.debug('📊 [Auth] Starting sign in...');
+    AppLogger.debug('🔍 [Auth] Email domain: ${_sanitizeEmail(email)}');
 
     state = state.copyWith(isLoading: true, error: null);
-    if (kDebugMode) {
-      AppLogger.debug('📊 [Auth] State set to loading');
-    }
+    AppLogger.debug('📊 [Auth] State set to loading');
 
     try {
       final user = await _signInUseCase.call(
@@ -200,10 +186,8 @@ class AuthNotifier extends Notifier<AuthState> {
         password: password,
       );
 
-      if (kDebugMode) {
-        AppLogger.debug('✅ [Auth] Sign in successful');
-        AppLogger.debug('🔍 [Auth] User ID: ${_sanitizeUserId(user.id)}');
-      }
+      AppLogger.debug('✅ [Auth] Sign in successful');
+      AppLogger.debug('🔍 [Auth] User ID: ${_sanitizeUserId(user.id)}');
 
       state = state.copyWith(
         isLoading: false,
@@ -216,55 +200,39 @@ class AuthNotifier extends Notifier<AuthState> {
       try {
         final analytics = ref.read(analyticsServiceProvider);
         await analytics.logLogin('email');
-        if (kDebugMode) {
-          AppLogger.debug('📊 [Analytics] Login event logged');
-        }
+        AppLogger.debug('📊 [Analytics] Login event logged');
       } catch (e) {
-        if (kDebugMode) {
-          AppLogger.debug('⚠️ [Analytics] Failed to log login event: $e');
-        }
+        AppLogger.debug('⚠️ [Analytics] Failed to log login event: $e');
       }
       
-      if (kDebugMode) {
-        AppLogger.debug('✅ [Auth] State set to authenticated');
-      }
+      AppLogger.debug('✅ [Auth] State set to authenticated');
     } catch (e, stackTrace) {
-      if (kDebugMode) {
-        AppLogger.debug('❌ [Auth] Sign in failed: $e');
-        AppLogger.debug('🔍 [Auth] Stack trace: $stackTrace');
-      }
+      AppLogger.debug('❌ [Auth] Sign in failed: $e');
+      AppLogger.debug('🔍 [Auth] Stack trace: $stackTrace');
       
       state = state.copyWith(
         isLoading: false,
         error: _getUserFriendlyError(e.toString()),
       );
       
-      if (kDebugMode) {
-        AppLogger.debug('📊 [Auth] State set to error');
-      }
+      AppLogger.debug('📊 [Auth] State set to error');
       rethrow;
     }
   }
 
   /// Sign in with Google
   Future<void> signInWithGoogle() async {
-    if (kDebugMode) {
-      AppLogger.debug('📊 [Auth] Starting Google sign in...');
-    }
+    AppLogger.debug('📊 [Auth] Starting Google sign in...');
 
     state = state.copyWith(isLoading: true, error: null);
-    if (kDebugMode) {
-      AppLogger.debug('📊 [Auth] State set to loading');
-    }
+    AppLogger.debug('📊 [Auth] State set to loading');
 
     try {
       // Use repository directly for Google sign in
       final user = await _signInUseCase.repository.signInWithGoogle();
 
-      if (kDebugMode) {
-        AppLogger.debug('✅ [Auth] Google sign in successful');
-        AppLogger.debug('🔍 [Auth] User ID: ${_sanitizeUserId(user.id)}');
-      }
+      AppLogger.debug('✅ [Auth] Google sign in successful');
+      AppLogger.debug('🔍 [Auth] User ID: ${_sanitizeUserId(user.id)}');
 
       state = state.copyWith(
         isLoading: false,
@@ -277,23 +245,15 @@ class AuthNotifier extends Notifier<AuthState> {
       try {
         final analytics = ref.read(analyticsServiceProvider);
         await analytics.logLogin('google');
-        if (kDebugMode) {
-          AppLogger.debug('📊 [Analytics] Google login event logged');
-        }
+        AppLogger.debug('📊 [Analytics] Google login event logged');
       } catch (e) {
-        if (kDebugMode) {
-          AppLogger.debug('⚠️ [Analytics] Failed to log login event: $e');
-        }
+        AppLogger.debug('⚠️ [Analytics] Failed to log login event: $e');
       }
       
-      if (kDebugMode) {
-        AppLogger.debug('✅ [Auth] State set to authenticated');
-      }
+      AppLogger.debug('✅ [Auth] State set to authenticated');
     } catch (e, stackTrace) {
-      if (kDebugMode) {
-        AppLogger.debug('❌ [Auth] Google sign in failed: $e');
-        AppLogger.debug('🔍 [Auth] Stack trace: $stackTrace');
-      }
+      AppLogger.debug('❌ [Auth] Google sign in failed: $e');
+      AppLogger.debug('🔍 [Auth] Stack trace: $stackTrace');
       
       // Check if error is due to genuine user cancellation (never broad 'user')
       final errorMessage = e.toString().toLowerCase();
@@ -386,16 +346,12 @@ class AuthNotifier extends Notifier<AuthState> {
     }
 
     state = state.copyWith(isLoading: true, error: null);
-    if (kDebugMode) {
-      AppLogger.debug('📊 [Auth] State set to loading');
-    }
+    AppLogger.debug('📊 [Auth] State set to loading');
 
     try {
       await _signOutUseCase.call();
 
-      if (kDebugMode) {
-        AppLogger.debug('✅ [Auth] Sign out successful');
-      }
+      AppLogger.debug('✅ [Auth] Sign out successful');
 
       state = const AuthState(
         isLoading: false,
@@ -408,32 +364,22 @@ class AuthNotifier extends Notifier<AuthState> {
       try {
         final analytics = ref.read(analyticsServiceProvider);
         await analytics.logLogout();
-        if (kDebugMode) {
-          AppLogger.debug('📊 [Analytics] Logout event logged');
-        }
+        AppLogger.debug('📊 [Analytics] Logout event logged');
       } catch (e) {
-        if (kDebugMode) {
-          AppLogger.debug('⚠️ [Analytics] Failed to log logout event: $e');
-        }
+        AppLogger.debug('⚠️ [Analytics] Failed to log logout event: $e');
       }
       
-      if (kDebugMode) {
-        AppLogger.debug('✅ [Auth] State set to unauthenticated');
-      }
+      AppLogger.debug('✅ [Auth] State set to unauthenticated');
     } catch (e, stackTrace) {
-      if (kDebugMode) {
-        AppLogger.debug('❌ [Auth] Sign out failed: $e');
-        AppLogger.debug('🔍 [Auth] Stack trace: $stackTrace');
-      }
+      AppLogger.debug('❌ [Auth] Sign out failed: $e');
+      AppLogger.debug('🔍 [Auth] Stack trace: $stackTrace');
       
       state = state.copyWith(
         isLoading: false,
         error: _getUserFriendlyError(e.toString()),
       );
       
-      if (kDebugMode) {
-        AppLogger.debug('📊 [Auth] State set to error');
-      }
+      AppLogger.debug('📊 [Auth] State set to error');
       rethrow;
     }
   }

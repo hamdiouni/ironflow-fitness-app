@@ -105,7 +105,15 @@ dependencies:
   timezone: ^0.9.4
 
   # Localization
-  intl: 0.20.2
+  #
+  # P0-1: this was pinned to the exact version `0.20.2`, which made `pub`
+  # version-solving fail outright — `flutter_localizations` is an SDK package
+  # and requires `intl: ^0.20.3`, and an SDK dependency cannot be overridden
+  # or downgraded. `intl` is a direct dependency here so that feature code can
+  # import it, but the acceptable range must be delegated to
+  # `flutter_localizations`. Flutter's own application template uses `any` for
+  # exactly this reason; the resolved version stays pinned in pubspec.lock.
+  intl: any
 
   # Markdown rendering
   flutter_markdown_plus: ^1.0.12

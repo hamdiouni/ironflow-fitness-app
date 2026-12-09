@@ -1,5 +1,4 @@
 import 'package:progression_tracker/core/utils/app_logger.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/datasources/hive_nutrition_datasource.dart';
@@ -160,10 +159,8 @@ class DailyNutritionNotifier
   /// Load the daily nutrition summary from repository
   Future<void> _loadSummary() async {
     try {
-      if (kDebugMode) {
-        AppLogger.debug('📊 [Nutrition] Fetching daily nutrition summary...');
-        AppLogger.debug('🔍 [Nutrition] Date: ${_date.toIso8601String().split('T')[0]}');
-      }
+      AppLogger.debug('📊 [Nutrition] Fetching daily nutrition summary...');
+      AppLogger.debug('🔍 [Nutrition] Date: ${_date.toIso8601String().split('T')[0]}');
       
       final summary = await _repository.getDailyNutrition(_date);
 
@@ -171,18 +168,14 @@ class DailyNutritionNotifier
       // (external box-change refreshes make this more likely).
       if (_disposed) return;
 
-      if (kDebugMode) {
-        AppLogger.debug('✅ [Nutrition] Daily nutrition summary retrieved successfully');
-        AppLogger.debug('🔍 [Nutrition] Total calories: ${summary.totalCalories}, Meals: ${summary.meals.length}');
-      }
+      AppLogger.debug('✅ [Nutrition] Daily nutrition summary retrieved successfully');
+      AppLogger.debug('🔍 [Nutrition] Total calories: ${summary.totalCalories}, Meals: ${summary.meals.length}');
 
       state = AsyncValue.data(summary);
     } catch (e, stackTrace) {
       if (_disposed) return;
-      if (kDebugMode) {
-        AppLogger.debug('❌ [Nutrition] Failed to fetch daily nutrition summary: $e');
-        AppLogger.debug('🔍 [Nutrition] Stack trace: $stackTrace');
-      }
+      AppLogger.debug('❌ [Nutrition] Failed to fetch daily nutrition summary: $e');
+      AppLogger.debug('🔍 [Nutrition] Stack trace: $stackTrace');
       state = AsyncValue.error(e, stackTrace);
     }
   }
@@ -190,16 +183,12 @@ class DailyNutritionNotifier
   /// Add a meal and update state immediately
   Future<void> addMeal(Meal meal) async {
     try {
-      if (kDebugMode) {
-        AppLogger.debug('📊 [Nutrition] Adding meal: ${meal.name}');
-      }
+      AppLogger.debug('📊 [Nutrition] Adding meal: ${meal.name}');
       
       // Save to repository
       await _repository.saveMealEntry(meal);
       
-      if (kDebugMode) {
-        AppLogger.debug('✅ [Nutrition] Meal saved to repository');
-      }
+      AppLogger.debug('✅ [Nutrition] Meal saved to repository');
       
       // Update state immediately by creating new summary with added meal
       state.whenData((currentSummary) {
@@ -210,10 +199,8 @@ class DailyNutritionNotifier
           target: currentSummary.target,
         );
         
-        if (kDebugMode) {
-          AppLogger.debug('✅ [Nutrition] State updated with new meal');
-          AppLogger.debug('🔍 [Nutrition] Total meals: ${updatedMeals.length}');
-        }
+        AppLogger.debug('✅ [Nutrition] State updated with new meal');
+        AppLogger.debug('🔍 [Nutrition] Total meals: ${updatedMeals.length}');
         
         state = AsyncValue.data(updatedSummary);
       });
@@ -227,9 +214,7 @@ class DailyNutritionNotifier
       try {
         ref.read(globalAIProvider.notifier).onMealLogged();
       } catch (e) {
-        if (kDebugMode) {
-          AppLogger.debug('⚠️ [Nutrition] AI meal notification skipped: $e');
-        }
+        AppLogger.debug('⚠️ [Nutrition] AI meal notification skipped: $e');
       }
 
       // Track meal logged event
@@ -242,18 +227,12 @@ class DailyNutritionNotifier
           carbs: meal.macros.carbs,
           fat: meal.macros.fats,
         );
-        if (kDebugMode) {
-          AppLogger.debug('📊 [Analytics] Meal logged event tracked');
-        }
+        AppLogger.debug('📊 [Analytics] Meal logged event tracked');
       } catch (e) {
-        if (kDebugMode) {
-          AppLogger.debug('⚠️ [Analytics] Failed to log meal event: $e');
-        }
+        AppLogger.debug('⚠️ [Analytics] Failed to log meal event: $e');
       }
     } catch (e, stackTrace) {
-      if (kDebugMode) {
-        AppLogger.debug('❌ [Nutrition] Failed to add meal: $e');
-      }
+      AppLogger.debug('❌ [Nutrition] Failed to add meal: $e');
       state = AsyncValue.error(e, stackTrace);
     }
   }
@@ -261,16 +240,12 @@ class DailyNutritionNotifier
   /// Delete a meal and update state immediately
   Future<void> deleteMeal(String mealId) async {
     try {
-      if (kDebugMode) {
-        AppLogger.debug('📊 [Nutrition] Deleting meal: $mealId');
-      }
+      AppLogger.debug('📊 [Nutrition] Deleting meal: $mealId');
       
       // Delete from repository
       await _repository.deleteMealEntry(mealId);
       
-      if (kDebugMode) {
-        AppLogger.debug('✅ [Nutrition] Meal deleted from repository');
-      }
+      AppLogger.debug('✅ [Nutrition] Meal deleted from repository');
       
       // Update state immediately by removing the meal
       state.whenData((currentSummary) {
@@ -281,19 +256,15 @@ class DailyNutritionNotifier
           target: currentSummary.target,
         );
         
-        if (kDebugMode) {
-          AppLogger.debug('✅ [Nutrition] State updated after deletion');
-          AppLogger.debug('🔍 [Nutrition] Remaining meals: ${updatedMeals.length}');
-        }
+        AppLogger.debug('✅ [Nutrition] State updated after deletion');
+        AppLogger.debug('🔍 [Nutrition] Remaining meals: ${updatedMeals.length}');
         
         state = AsyncValue.data(updatedSummary);
       });
       // recentFoodsProvider refreshes via nutritionChangesProvider
       // (Phase 3, F-12) — no manual invalidation needed.
     } catch (e, stackTrace) {
-      if (kDebugMode) {
-        AppLogger.debug('❌ [Nutrition] Failed to delete meal: $e');
-      }
+      AppLogger.debug('❌ [Nutrition] Failed to delete meal: $e');
       state = AsyncValue.error(e, stackTrace);
     }
   }
@@ -362,9 +333,7 @@ final recentFoodsProvider = FutureProvider<List<Meal>>((ref) async {
 
     return distinctRecent;
   } catch (e) {
-    if (kDebugMode) {
-      AppLogger.debug('⚠️ [Nutrition] Error fetching recent foods: $e');
-    }
+    AppLogger.debug('⚠️ [Nutrition] Error fetching recent foods: $e');
     return <Meal>[];
   }
 });

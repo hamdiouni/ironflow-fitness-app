@@ -70,3 +70,8 @@ build/symbols/
 
 # Flutter DevTools
 devtools_options.yaml
+
+# Node (root-level helper tooling only; functions/ has its own ignore)
+node_modules/
+package.json
+package-lock.json

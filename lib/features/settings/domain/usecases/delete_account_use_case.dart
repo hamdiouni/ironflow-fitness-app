@@ -1,5 +1,4 @@
 import 'package:progression_tracker/core/utils/app_logger.dart';
-import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../auth/domain/repositories/auth_repository.dart';
@@ -79,9 +78,7 @@ class DeleteAccountUseCase {
           errorStr.contains('recent-login') ||
           errorStr.contains('sensitive-operation');
 
-      if (kDebugMode) {
-        AppLogger.debug('❌ [DeleteAccountUseCase] Re-authentication failed: $e');
-      }
+      AppLogger.debug('❌ [DeleteAccountUseCase] Re-authentication failed: $e');
       return DeleteAccountResult.failure(
         'Authentication verification failed: ${e.toString().replaceAll('Exception: ', '')}',
         requiresRecentLogin: isRecentLoginNeeded,
@@ -92,9 +89,7 @@ class DeleteAccountUseCase {
     try {
       await _remoteDataPurger.purgeRemoteUserData(userId);
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('❌ [DeleteAccountUseCase] Remote purge failed: $e');
-      }
+      AppLogger.debug('❌ [DeleteAccountUseCase] Remote purge failed: $e');
       return DeleteAccountResult.failure(
         'Failed to purge cloud records. Account deletion aborted to protect data integrity: $e',
       );
@@ -108,9 +103,7 @@ class DeleteAccountUseCase {
       final isRecentLoginNeeded = errorStr.contains('requires-recent-login') ||
           errorStr.contains('recent-login');
 
-      if (kDebugMode) {
-        AppLogger.debug('❌ [DeleteAccountUseCase] Auth account deletion failed: $e');
-      }
+      AppLogger.debug('❌ [DeleteAccountUseCase] Auth account deletion failed: $e');
       return DeleteAccountResult.failure(
         'Failed to delete authentication user: $e',
         requiresRecentLogin: isRecentLoginNeeded,
@@ -122,18 +115,14 @@ class DeleteAccountUseCase {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(pendingWipeKey, userId);
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [DeleteAccountUseCase] Could not persist pending wipe marker: $e');
-      }
+      AppLogger.debug('⚠️ [DeleteAccountUseCase] Could not persist pending wipe marker: $e');
     }
 
     // --- STEP 5: COMPREHENSIVE LOCAL WIPE ---
     try {
       await _localDataWiper.wipeAllUserData(userId, keepAuthSession: false);
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [DeleteAccountUseCase] Local wipe encountered error: $e');
-      }
+      AppLogger.debug('⚠️ [DeleteAccountUseCase] Local wipe encountered error: $e');
       // Marker remains persisted so next app launch will retry and complete the wipe.
       return DeleteAccountResult.failure(
         'Account was deleted from servers, but some local files could not be removed: $e',
@@ -161,20 +150,14 @@ class DeleteAccountUseCase {
       final prefs = await SharedPreferences.getInstance();
       final pendingUserId = prefs.getString(pendingWipeKey);
       if (pendingUserId != null && pendingUserId.isNotEmpty) {
-        if (kDebugMode) {
-          AppLogger.debug('🔄 [DeleteAccountUseCase] Found pending wipe marker for: $pendingUserId. Finishing wipe...');
-        }
+        AppLogger.debug('🔄 [DeleteAccountUseCase] Found pending wipe marker for: $pendingUserId. Finishing wipe...');
         final actualWiper = wiper ?? LocalDataWiper();
         await actualWiper.wipeAllUserData(pendingUserId, keepAuthSession: false);
         await prefs.remove(pendingWipeKey);
-        if (kDebugMode) {
-          AppLogger.debug('✅ [DeleteAccountUseCase] Pending wipe completed successfully.');
-        }
+        AppLogger.debug('✅ [DeleteAccountUseCase] Pending wipe completed successfully.');
       }
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [DeleteAccountUseCase] Error executing pending wipe: $e');
-      }
+      AppLogger.debug('⚠️ [DeleteAccountUseCase] Error executing pending wipe: $e');
     }
   }
 }

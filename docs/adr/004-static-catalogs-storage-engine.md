@@ -1,6 +1,6 @@
 # ADR-004: Static Catalogs Storage Engine (Foods & Exercises)
 
-- **Status**: Proposed (Awaiting Owner Approval before Wave 3.4)
+- **Status**: **Accepted & Implemented.** `FoodCatalog` loads lazily from `assets/data/foods_catalog.json` via `LazyJsonCatalogLoader`; the duplicate compiled Dart shards were deleted (see ADR-008). Promoted from "Proposed" during remediation (P2-16).
 - **Date**: 2026-11-05
 - **Wave**: Wave 3.4
 

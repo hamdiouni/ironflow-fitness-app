@@ -7,11 +7,15 @@ import 'package:progression_tracker/core/utils/error_handler.dart';
 import 'package:progression_tracker/shared/presentation/components/components.dart';
 import 'package:progression_tracker/features/workout/data/exercise_video_map.dart';
 import 'package:progression_tracker/features/workout/domain/entities/entities.dart';
+import 'package:progression_tracker/features/workout/domain/entities/exercise_definition.dart';
+import 'package:progression_tracker/features/workout/domain/services/exercise_catalog.dart';
 import 'package:progression_tracker/shared/animations/set_completion_animation.dart';
 import 'package:progression_tracker/features/workout/presentation/providers/workout_providers.dart';
 import 'package:progression_tracker/shared/widgets/exercise_media_stage.dart';
+import 'rpe_mode_stack.dart';
 import 'package:progression_tracker/features/workout/presentation/widgets/plate_calculator_sheet.dart';
 import 'package:progression_tracker/shared/presentation/services/app_haptics.dart';
+import 'package:progression_tracker/core/utils/validators.dart';
 import 'package:progression_tracker/features/workout/domain/usecases/workout_metrics.dart';
 import 'package:progression_tracker/features/workout/domain/services/strength_engine.dart';
 
@@ -43,7 +47,13 @@ class ActiveExerciseCard extends ConsumerStatefulWidget {
 
 class ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
   final _repsController = TextEditingController(text: '8');
-  final _weightController = TextEditingController(text: '0');
+
+  // P0-4 (remediation): this was `text: '0'`. Combined with a validator that
+  // accepted `>= 0`, tapping LOG SET on an untouched card silently recorded a
+  // `0 kg` working set, which then fed volume, e1RM, PR detection and muscle
+  // recovery. Empty is honest: the field prompts for a value and an empty
+  // field cannot parse into `0`.
+  final _weightController = TextEditingController();
   final _rpeController = TextEditingController();
   bool _isRirMode = false;
   bool _isLogging = false;
@@ -53,9 +63,36 @@ class ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
   /// Triggers logging the currently entered set (used by keyboard shortcuts).
   Future<void> logCurrentSet() => _handleLogSet();
 
+  /// Whether this exercise loads no external weight.
+  ///
+  /// P0-4 (remediation): bodyweight exercises legitimately log `0 kg`, so the
+  /// "reject a zero" rule has to be scoped to exercises that carry load.
+  /// Resolution order: an explicit catalog link, then the display name, then a
+  /// conservative name heuristic for exercises that are not in the catalog.
+  bool get _isBodyweightExercise {
+    final definition = ExerciseCatalog.getById(
+      widget.exercise.exerciseDefinitionId ?? '',
+      exerciseName: widget.exercise.name,
+    ) ?? ExerciseCatalog.getByName(widget.exercise.name);
+    if (definition != null) {
+      return definition.equipment == Equipment.bodyweight;
+    }
+    return _bodyweightNamePattern.hasMatch(widget.exercise.name.toLowerCase());
+  }
+
+  static final RegExp _bodyweightNamePattern = RegExp(
+    r'\b(pull[- ]?up|chin[- ]?up|push[- ]?up|dip|plank|crunch|sit[- ]?up|'
+    r'burpee|hollow|superman|mountain climber|inverted row|muscle[- ]?up|'
+    r'pistol|glute bridge|nordic)\b',
+  );
+
   /// Adjusts the entered weight in the active display unit by [delta].
   void stepWeight(double delta) {
-    final current = double.tryParse(_weightController.text.trim()) ?? 0.0;
+    final parsed = double.tryParse(_weightController.text.trim());
+    // P0-4: from an empty field, a decrement should stay empty rather than
+    // materialise a literal `0` that could be submitted.
+    if (parsed == null && delta < 0) return;
+    final current = parsed ?? 0.0;
     final next = (current + delta).clamp(0.0, 2000.0);
     setState(() {
       _weightController.text = next == next.roundToDouble()
@@ -400,51 +437,22 @@ class ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
             LayoutBuilder(
               builder: (context, constraints) {
                 final isNarrow = constraints.maxWidth < 360;
-                final rpeStack = Stack(
-                  alignment: Alignment.centerRight,
-                  children: [
-                    _NumberField(
-                      controller: _rpeController,
-                      label: _isRirMode ? 'RIR' : 'RPE',
-                      tokens: tokens,
-                    ),
-                    Positioned(
-                      right: 4,
-                      child: InkWell(
-                        onTap: () {
-                          AppHaptics.shared.selectionChanged();
-                          setState(() {
-                            _isRirMode = !_isRirMode;
-                            final val = int.tryParse(_rpeController.text.trim());
-                            if (val != null) {
-                              final converted = (10 - val).clamp(0, 10);
-                              _rpeController.text = converted.toString();
-                            }
-                          });
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: tokens.cyanAccent.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(tokens.radiusPill),
-                            border: Border.all(
-                              color: tokens.cyanAccent.withValues(alpha: 0.4),
-                              width: 0.8,
-                            ),
-                          ),
-                          child: Text(
-                            _isRirMode ? 'RIR' : 'RPE',
-                            style: TextStyle(
-                              fontSize: 8,
-                              fontWeight: FontWeight.w900,
-                              color: tokens.cyanAccent,
-                              fontFamily: AppTypography.displayFontFamily,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                // P1-4: the pill is painted, not laid out (see RpeModeStack).
+                final rpeStack = RpeModeStack(
+                  controller: _rpeController,
+                  isRirMode: _isRirMode,
+                  tokens: tokens,
+                  onToggle: () {
+                    AppHaptics.shared.selectionChanged();
+                    setState(() {
+                      _isRirMode = !_isRirMode;
+                      final val = int.tryParse(_rpeController.text.trim());
+                      if (val != null) {
+                        final converted = (10 - val).clamp(0, 10);
+                        _rpeController.text = converted.toString();
+                      }
+                    });
+                  },
                 );
 
                 final plateCalcBtn = IconButton(
@@ -469,15 +477,36 @@ class ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
                   },
                 );
 
-                final logSetBtn = SizedBox(
-                  height: 48,
-                  child: AppButton(
-                    label: 'LOG SET',
-                    variant: AppButtonVariant.primary,
-                    isLoading: _isLogging,
-                    onPressed: _isLogging ? null : _handleLogSet,
-                  ),
-                );
+                // [fixedWidth] is used by the widescreen row, where the button
+                // must NOT dictate the row's layout: AppButton's intrinsic width
+                // (label + 2×24px horizontal padding ≈ 115px) plus the 48px icon
+                // button and 20px of gaps left only ~145px of flex for three
+                // fields at 360px, squeezing the RPE column to ~45px and clipping
+                // the mode pill. P1-4.
+                Widget buildLogSetBtn({bool fixedWidth = false}) {
+                  final button = SizedBox(
+                    height: 48,
+                    child: AppButton(
+                      label: 'LOG SET',
+                      variant: AppButtonVariant.primary,
+                      isLoading: _isLogging,
+                      onPressed: _isLogging ? null : _handleLogSet,
+                    ),
+                  );
+                  if (!fixedWidth) return button;
+                  return SizedBox(
+                    width: 96,
+                    child: FittedBox(
+                      fit: BoxFit.contain,
+                      child: SizeTransition(
+                        sizeFactor: const AlwaysStoppedAnimation(1),
+                        child: button,
+                      ),
+                    ),
+                  );
+                }
+
+                final logSetBtn = buildLogSetBtn();
 
                 final weightLabel = 'WEIGHT (${widget.weightUnit.label})';
 
@@ -542,11 +571,13 @@ class ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Expanded(flex: 5, child: rpeStack),
+                    // flex raised 5 -> 6 so the mode pill keeps its defined
+                    // headroom even when the label is at its widest.
+                    Expanded(flex: 6, child: rpeStack),
                     const SizedBox(width: 4),
                     plateCalcBtn,
                     const SizedBox(width: 4),
-                    logSetBtn,
+                    buildLogSetBtn(fixedWidth: true),
                   ],
                 );
               },
@@ -568,11 +599,35 @@ class ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
     final rawWeight = double.tryParse(_weightController.text.trim());
     final canonicalWeight =
         WorkoutMetrics.toCanonicalKg(rawWeight, widget.weightUnit);
-    if (reps == null ||
-        !WorkoutMetrics.isValidReps(reps) ||
-        canonicalWeight == null) {
+
+    // P0-4 (remediation): require an actual load on exercises that carry one.
+    // An empty field, a non-numeric value, or a literal `0` on a barbell /
+    // dumbbell / machine / cable exercise is a missing input, not a 0 kg set.
+    // Bodyweight exercises are allowed through with 0.
+    final missingWeight = !_isBodyweightExercise && canonicalWeight == null;
+    final zeroLoadOnLoadedExercise = !_isBodyweightExercise &&
+        canonicalWeight != null &&
+        !Validators.isValidLoadedWeight(canonicalWeight);
+
+    if (reps == null || !WorkoutMetrics.isValidReps(reps) || missingWeight) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Enter valid reps and weight')),
+      );
+      return;
+    }
+
+    if (zeroLoadOnLoadedExercise) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Enter the weight you lifted — 0 is only valid for bodyweight '
+            'exercises.',
+          ),
+        ),
+      );
+      _weightController.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: _weightController.text.length,
       );
       return;
     }
@@ -596,7 +651,14 @@ class ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
 
     setState(() => _isLogging = true);
     try {
-      await widget.onLogSet(reps, canonicalWeight, _selectedSetType, parsedRpe);
+      // P0-4: guards above prove non-null on every surviving path.
+      // Bodyweight sets legitimately log 0.
+      await widget.onLogSet(
+        reps,
+        canonicalWeight ?? 0.0,
+        _selectedSetType,
+        parsedRpe,
+      );
     } catch (e, s) {
       if (mounted) ErrorHandler.handleError(context, e, s);
     } finally {

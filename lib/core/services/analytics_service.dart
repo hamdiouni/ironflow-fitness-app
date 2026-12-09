@@ -1,6 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:progression_tracker/core/utils/app_logger.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
-import 'package:flutter/foundation.dart';
 import 'package:progression_tracker/core/services/telemetry_preferences.dart';
 
 /// Service for tracking analytics events throughout the app
@@ -421,13 +421,9 @@ class AnalyticsService {
         name: name,
         parameters: nonNullParameters,
       );
-      if (kDebugMode) {
-        AppLogger.debug('📊 Analytics: $name ${parameters ?? ""}');
-      }
+      AppLogger.debug('📊 Analytics: $name ${parameters ?? ""}');
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ Analytics error: $e');
-      }
+      AppLogger.debug('⚠️ Analytics error: $e');
     }
   }
 

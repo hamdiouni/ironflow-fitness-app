@@ -1,6 +1,6 @@
 # ADR-006: Body Map Rendering Architecture — Pre-Parsed 2D Vector Paths vs 3D Mesh
 
-- **Status**: Proposed (Awaiting Owner Approval before Wave 4.6)
+- **Status**: **Accepted & Implemented.** The 2D body map ships under `lib/features/body/presentation/widgets/body_map/`. Promoted from "Proposed" during remediation (P2-16).
 - **Date**: 2026-11-05
 - **Wave**: Wave 4.6
 

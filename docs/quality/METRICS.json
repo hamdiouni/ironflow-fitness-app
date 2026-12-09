@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": "2026-12-08T02:54:11Z",
+  "commit": "fa81d7dbc33220c30ee1935f930152374175bfbe",
+  "commit_short": "fa81d7d",
+  "branch": "arena/6cdb277e-ironflow-fitness-app",
+  "dirty": false,
+  "coverage": null,
+  "tests": null,
+  "analyzer": null,
+  "guard_baseline": {
+    "hand_written_files": 502,
+    "largest_hand_written_file": {
+      "path": "lib/features/sync/data/services/sync_service.dart",
+      "lines": 800
+    },
+    "autodispose_or_keepalive": 0,
+    "bare_catch": 125,
+    "applogger_error_calls": 3,
+    "applogger_debug_calls": 831,
+    "word_dynamic": 408,
+    "statnotifier": 0,
+    "with_opacity": 0
+  }
+}

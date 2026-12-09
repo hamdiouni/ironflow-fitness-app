@@ -17,6 +17,7 @@ import 'package:progression_tracker/features/ai/domain/repositories/ai_preferenc
 import 'package:progression_tracker/features/ai/domain/services/ai_coach_action_parser.dart';
 import 'package:progression_tracker/features/ai/domain/services/ai_question_normalizer.dart';
 import 'package:progression_tracker/features/ai/domain/services/local_ai_coach.dart';
+import 'package:progression_tracker/features/ai/presentation/providers/ai_safety_gate.dart';
 import 'package:progression_tracker/features/ai/presentation/providers/ai_chat_prompt_builder.dart';
 import 'package:progression_tracker/features/auth/domain/entities/user_profile.dart';
 import 'package:progression_tracker/features/auth/presentation/providers/auth_notifier.dart'
@@ -34,6 +35,7 @@ import 'package:uuid/uuid.dart';
 
 /// Provider for local AI coach service (fallback)
 final localAICoachProvider = Provider<LocalAICoach>((ref) => LocalAICoach());
+
 
 /// Provider for Gemini AI service
 final geminiAIServiceProvider = Provider<GeminiAIService>((ref) {
@@ -213,6 +215,9 @@ class AIChatNotifier extends Notifier<AIChatState> {
   bool _disposed = false;
   final Map<String, Future<void> Function()> _undoCallbacks = {};
 
+  /// P0-5: medical / acute-safety gate, consulted on the single send entry.
+  final AISafetyGate _safetyGate = AISafetyGate();
+
   @override
   AIChatState build() {
     _disposed = false;
@@ -299,6 +304,25 @@ class AIChatNotifier extends Notifier<AIChatState> {
     required bool appendUserMessage,
   }) async {
     if (message.trim().isEmpty) return;
+
+    // P0-5: medical / acute-safety gate. Evaluated before any repository read,
+    // any network call, and before the message is marked in-flight. On a hit we
+    // append the canned non-diagnostic reply and return — zero requests, so no
+    // AI quota is consumed either. See ai_safety_gate.dart.
+    final safetyDecision = _safetyGate.evaluate(message);
+    if (safetyDecision.blocked) {
+      state = state.copyWith(
+        messages: [
+          ...state.messages,
+          ..._safetyGate.blockedMessages(message, safetyDecision),
+        ],
+        isLoading: false,
+        clearError: true,
+        clearStreamingMessage: true,
+      );
+      _chatStorage?.saveMessages(state.messages);
+      return;
+    }
 
     var updatedMessages = state.messages;
     if (appendUserMessage) {

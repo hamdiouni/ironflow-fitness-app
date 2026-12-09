@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:progression_tracker/core/utils/app_logger.dart';
@@ -54,9 +53,7 @@ class AIChatStorage {
     try {
       return await HiveManager.ensureAIChatHistoryBox();
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [AIChatStorage] Hive not initialized or inaccessible: $e');
-      }
+      AppLogger.debug('⚠️ [AIChatStorage] Hive not initialized or inaccessible: $e');
       return null;
     }
   }
@@ -79,18 +76,14 @@ class AIChatStorage {
               list.add(ChatMessage.fromJson(Map<String, dynamic>.from(item)));
             }
           } catch (e) {
-            if (kDebugMode) {
-              AppLogger.debug('⚠️ [AIChatStorage] Failed to decode single chat message: $e');
-            }
+            AppLogger.debug('⚠️ [AIChatStorage] Failed to decode single chat message: $e');
           }
         }
         return list;
       }
       return [];
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [AIChatStorage] Error loading chat history: $e');
-      }
+      AppLogger.debug('⚠️ [AIChatStorage] Error loading chat history: $e');
       return [];
     }
   }
@@ -103,9 +96,7 @@ class AIChatStorage {
       final encodedList = messages.map((m) => jsonEncode(m.toJson())).toList();
       await box.put(_scopedMessagesKey, encodedList);
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [AIChatStorage] Error saving chat history: $e');
-      }
+      AppLogger.debug('⚠️ [AIChatStorage] Error saving chat history: $e');
     }
   }
 
@@ -116,9 +107,7 @@ class AIChatStorage {
       if (box == null) return;
       await box.delete(_scopedMessagesKey);
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [AIChatStorage] Error clearing chat history: $e');
-      }
+      AppLogger.debug('⚠️ [AIChatStorage] Error clearing chat history: $e');
     }
   }
 }

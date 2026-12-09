@@ -76,7 +76,7 @@ class HiveActiveProgramDataSource {
         _ownerMatches(model.program.userId, userId);
   }
 
-  ActiveProgramModel? _parseOwned(Map? json, String? userId) {
+  ActiveProgramModel? _parseOwned(Map<dynamic, dynamic>? json, String? userId) {
     if (json == null) return null;
     final model = ActiveProgramModel.fromJson(deepCastMap(json));
     return _belongsTo(model, userId) ? model : null;

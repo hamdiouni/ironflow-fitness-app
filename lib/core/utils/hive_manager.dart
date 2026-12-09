@@ -204,10 +204,43 @@ class HiveManager {
       _requireOpenBox<dynamic>(authSessionBox);
   static Box<Map> getInsightCacheBox() => _requireOpenBox<Map>(insightCacheBox);
 
-  /// Returns an already-open box (regardless of element type) or opens it
-  /// through encryption policy if its file exists on disk. Returns null if the
-  /// box is neither open nor stored locally (avoids eagerly materializing
-  /// unopened Tier-2 boxes during a wipe).
+  /// Returns an already-open box, regardless of its element type.
+  ///
+  /// Returns `null` when the box is **not** open. Callers that wipe user data
+  /// must then delete the underlying `.hive` file instead — see
+  /// [LocalDataWiper].
+  ///
+  /// P0-8 (remediation). The previous implementation also opened on-disk boxes:
+  ///
+  /// ```dart
+  /// if (Hive.isBoxOpen(boxName)) { ...probes... }
+  /// if (await Hive.boxExists(boxName)) return ensureOpen<dynamic>(boxName);
+  /// ```
+  ///
+  /// That second branch was the defect. Hive caches boxes by name and validates
+  /// the generic on every lookup (`hive_impl.dart:176` — `box.valueType == E`,
+  /// else `HiveError: The box "x" is already open and of type Box<Y>`). Opening
+  /// an on-disk `<Map>` box as `<dynamic>` poisons the cache: every later
+  /// `ensureWorkoutBox()` → `ensureOpen<Map>` throws and that feature stays dead
+  /// until the process restarts.
+  ///
+  /// This was live, not theoretical. `LocalDataWiper._userScopedBoxNames` lists
+  /// 15 boxes that are canonically `<Map>` (workouts, nutrition, programs, user,
+  /// settings, sync_queue, body_entries, streak, notification_settings, meals,
+  /// macro_targets, insight_cache, active_program, diet_plan,
+  /// food_items_full). "Delete my data" on an account that had not yet visited
+  /// those screens — the normal case, since a wipe usually comes first — cached
+  /// all 15 as `<dynamic>`, breaking workout logging, nutrition, body metrics
+  /// and the program screen for the remainder of the session.
+  ///
+  /// Not opening is also semantically correct: an unopened box has no
+  /// in-memory state, so deleting its file removes the data completely.
+  ///
+  /// The `try/catch` ladder below is retained and is *complete* for this
+  /// codebase: `grep -rhoP 'openBox<\K…'` shows exactly three element types in
+  /// use — `Map`, `dynamic`, `String` — and no `LazyBox` anywhere. Hive's typed
+  /// `Hive.box<E>` is a cast validated against `valueType`, so it throws for any
+  /// non-matching type rather than returning null.
   static Future<BoxBase<dynamic>?> ensureExistingBoxForWipe(
     String boxName,
   ) async {
@@ -223,9 +256,7 @@ class HiveManager {
       } catch (_) {}
       return null;
     }
-    if (await Hive.boxExists(boxName)) {
-      return ensureOpen<dynamic>(boxName);
-    }
+    // Deliberately NOT opened. Opening here would poison the type cache.
     return null;
   }
   static Box<dynamic> getUserProfileBox() =>

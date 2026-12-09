@@ -1,5 +1,4 @@
 import 'package:progression_tracker/core/utils/app_logger.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' hide Split;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -155,9 +154,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         _existingTargetWeightKg = existing.targetWeightKg;
       });
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [Onboarding] Error loading existing profile: $e');
-      }
+      AppLogger.debug('⚠️ [Onboarding] Error loading existing profile: $e');
     }
   }
 
@@ -220,9 +217,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         });
       }
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [Onboarding] Error restoring draft: $e');
-      }
+      AppLogger.debug('⚠️ [Onboarding] Error restoring draft: $e');
     }
   }
 
@@ -251,9 +246,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         },
       );
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ [Onboarding] Error saving draft: $e');
-      }
+      AppLogger.debug('⚠️ [Onboarding] Error saving draft: $e');
     }
   }
 

@@ -37,8 +37,17 @@ class NutritionRepositoryImpl implements NutritionRepository {
     if (callback == null) return;
     try {
       await callback(arg);
-    } catch (e) {
-      AppLogger.debug('Sync enqueue hook failed (local save kept): $e');
+    } catch (e, st) {
+      // P1-10: this is a silent divergence, not routine noise — the local write
+      // is kept and the corresponding cloud action is gone for good. ERROR is
+      // the level that exists for that. (kDebugMode is not needed: AppLogger
+      // already routes through debugPrint, which is compiled out of release.)
+      AppLogger.error(
+        'Local save kept, but sync enqueue failed',
+        tag: 'NutritionSync',
+        error: e,
+        stackTrace: st,
+      );
     }
   }
 
@@ -127,9 +136,7 @@ class NutritionRepositoryImpl implements NutritionRepository {
         target: targets,
       );
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('Error getting daily nutrition: $e');
-      }
+      AppLogger.debug('Error getting daily nutrition: $e');
       rethrow;
     }
   }
@@ -156,9 +163,7 @@ class NutritionRepositoryImpl implements NutritionRepository {
       await hiveDataSource.saveMealEntry(model);
       await _notify(onMealSaved, stamped);
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('Error saving meal entry: $e');
-      }
+      AppLogger.debug('Error saving meal entry: $e');
       rethrow;
     }
   }
@@ -209,9 +214,7 @@ class NutritionRepositoryImpl implements NutritionRepository {
 
       return summaries;
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('Error getting nutrition history: $e');
-      }
+      AppLogger.debug('Error getting nutrition history: $e');
       rethrow;
     }
   }
@@ -256,9 +259,7 @@ class NutritionRepositoryImpl implements NutritionRepository {
 
       return summaries;
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('Error getting paginated nutrition history: $e');
-      }
+      AppLogger.debug('Error getting paginated nutrition history: $e');
       rethrow;
     }
   }
@@ -269,9 +270,7 @@ class NutritionRepositoryImpl implements NutritionRepository {
       final allDates = await _visibleMealDates();
       return allDates.length;
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('Error getting nutrition history count: $e');
-      }
+      AppLogger.debug('Error getting nutrition history count: $e');
       rethrow;
     }
   }
@@ -287,9 +286,7 @@ class NutritionRepositoryImpl implements NutritionRepository {
 
       return null;
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('Error getting nutrition targets: $e');
-      }
+      AppLogger.debug('Error getting nutrition targets: $e');
       rethrow;
     }
   }
@@ -313,9 +310,7 @@ class NutritionRepositoryImpl implements NutritionRepository {
       await hiveDataSource.saveNutritionTargets(model, userId: userId);
       await _notify(onTargetsSaved, model);
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('Error saving nutrition targets: $e');
-      }
+      AppLogger.debug('Error saving nutrition targets: $e');
       rethrow;
     }
   }
@@ -331,9 +326,7 @@ class NutritionRepositoryImpl implements NutritionRepository {
       await hiveDataSource.deleteMealEntry(mealId);
       await _notify(onMealDeleted, mealId);
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('Error deleting meal entry: $e');
-      }
+      AppLogger.debug('Error deleting meal entry: $e');
       rethrow;
     }
   }
@@ -355,9 +348,7 @@ class NutritionRepositoryImpl implements NutritionRepository {
 
       return meals;
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('Error getting meals by date: $e');
-      }
+      AppLogger.debug('Error getting meals by date: $e');
       rethrow;
     }
   }
@@ -367,9 +358,7 @@ class NutritionRepositoryImpl implements NutritionRepository {
     try {
       await hiveDataSource.clearAllData(userId: userId);
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('Error clearing all nutrition data: $e');
-      }
+      AppLogger.debug('Error clearing all nutrition data: $e');
       rethrow;
     }
   }

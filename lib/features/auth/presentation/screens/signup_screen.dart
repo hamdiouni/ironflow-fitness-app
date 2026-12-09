@@ -1,5 +1,4 @@
 import 'package:progression_tracker/core/utils/app_logger.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -81,9 +80,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
         context.go(AppRoutes.onboarding);
       }
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('❌ [Signup] Sign up error: $e');
-      }
+      AppLogger.debug('❌ [Signup] Sign up error: $e');
     }
   }
 
@@ -104,9 +101,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
         context.go(AppRoutes.onboarding);
       }
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('❌ [Signup] Google sign in error: $e');
-      }
+      AppLogger.debug('❌ [Signup] Google sign in error: $e');
     } finally {
       if (mounted) {
         setState(() {

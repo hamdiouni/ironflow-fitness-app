@@ -67,9 +67,7 @@ void main() async {
         options: DefaultFirebaseOptions.currentPlatform,
       );
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('⚠️ Firebase initialization skipped/offline: $e');
-      }
+      AppLogger.debug('⚠️ Firebase initialization skipped/offline: $e');
     }
 
     // Initialize Firebase App Check (staged monitor mode in Wave 1 Step 7)
@@ -113,9 +111,7 @@ void main() async {
       AppLogger.debug('ℹ️ Firebase Crashlytics skipped (not supported on web)');
     }
 
-    if (kDebugMode) {
-      AppLogger.debug('✓ Telemetry preferences applied (collection disabled in debug)');
-    }
+    AppLogger.debug('✓ Telemetry preferences applied (collection disabled in debug)');
 
     // Initialize Hive
     await HiveManager.initialize();
@@ -137,19 +133,15 @@ void main() async {
     await notificationService.initialize(
       onNotificationTap: (payload) {
         // Handle notification tap
-        if (kDebugMode) {
-          AppLogger.debug('Notification tapped with payload: $payload');
-        }
+        AppLogger.debug('Notification tapped with payload: $payload');
         // TODO: Navigate to appropriate screen based on payload
       },
     );
 
     // Skip food database initialization on web for faster startup
     // Food data will be loaded from local Hive database instead
-    if (kDebugMode) {
-      AppLogger.debug('✓ Skipping Firestore food upload for faster startup');
-      AppLogger.debug('✓ Food data will be loaded from local Hive database');
-    }
+    AppLogger.debug('✓ Skipping Firestore food upload for faster startup');
+    AppLogger.debug('✓ Food data will be loaded from local Hive database');
 
     // Pre-initialise the WorkoutStateManager so the Hive box is open before
     // the first frame is rendered.
@@ -213,9 +205,7 @@ class _AppWithStateRestoreState extends ConsumerState<_AppWithStateRestore>
       
       // Initialize Global AI Provider
       ref.read(globalAIProvider.notifier).init().catchError((e) {
-        if (kDebugMode) {
-          AppLogger.debug('⚠️ Failed to initialize Global AI Provider: $e');
-        }
+        AppLogger.debug('⚠️ Failed to initialize Global AI Provider: $e');
         // Don't block app startup if AI initialization fails
       });
     });

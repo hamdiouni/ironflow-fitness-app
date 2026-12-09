@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/hive_manager.dart';
@@ -100,27 +99,19 @@ class UserProfileStorage {
       final userVal = box.get(_getOnboardedKey(resolvedUid));
       if (userVal != null) {
         final result = userVal as bool;
-        if (kDebugMode) {
-          AppLogger.debug('📊 [Onboarding] Checking onboarding status for $resolvedUid: $result');
-        }
+        AppLogger.debug('📊 [Onboarding] Checking onboarding status for $resolvedUid: $result');
         return result;
       }
       final userProfile = box.get(_getProfileKey(resolvedUid));
       if (userProfile != null) {
-        if (kDebugMode) {
-          AppLogger.debug('📊 [Onboarding] User profile exists for $resolvedUid -> onboarded');
-        }
+        AppLogger.debug('📊 [Onboarding] User profile exists for $resolvedUid -> onboarded');
         return true;
       }
-      if (kDebugMode) {
-        AppLogger.debug('📊 [Onboarding] No profile/onboarded flag found for $resolvedUid -> needs onboarding');
-      }
+      AppLogger.debug('📊 [Onboarding] No profile/onboarded flag found for $resolvedUid -> needs onboarding');
       return false;
     }
     final result = box.get(_legacyOnboardedKey, defaultValue: false) as bool;
-    if (kDebugMode) {
-      AppLogger.debug('📊 [Onboarding] Checking global onboarding status: $result');
-    }
+    AppLogger.debug('📊 [Onboarding] Checking global onboarding status: $result');
     return result;
   }
 
@@ -132,9 +123,7 @@ class UserProfileStorage {
     }
     await box.put(_legacyOnboardedKey, true);
     await clearDraft(userId: resolvedUid);
-    if (kDebugMode) {
-      AppLogger.debug('✅ [Onboarding] User marked as onboarded (userId: $resolvedUid)');
-    }
+    AppLogger.debug('✅ [Onboarding] User marked as onboarded (userId: $resolvedUid)');
   }
 
   Future<void> resetOnboarding({String? userId}) async {
@@ -158,9 +147,7 @@ class UserProfileStorage {
       await clearDraft();
     }
     await box.put(_legacyOnboardedKey, false);
-    if (kDebugMode) {
-      AppLogger.debug('🔄 [Onboarding] User marked as NOT onboarded (reset, userId: $resolvedUid)');
-    }
+    AppLogger.debug('🔄 [Onboarding] User marked as NOT onboarded (reset, userId: $resolvedUid)');
   }
 
   Future<void> saveDraft({

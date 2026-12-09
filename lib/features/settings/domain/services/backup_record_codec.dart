@@ -345,7 +345,7 @@ class BackupRecordCodec {
     if (data.containsKey('photoPath')) {
       try {
         final rawMeas = Map<String, dynamic>.from(
-          data['measurements'] as Map? ?? const {},
+          data['measurements'] as Map<dynamic, dynamic>? ?? const {},
         );
         return BodyEntry(
           id: data['id'] as String,

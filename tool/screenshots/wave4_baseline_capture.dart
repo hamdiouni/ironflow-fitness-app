@@ -1,3 +1,19 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// P2-2 (remediation): this file is NOT a test.
+//
+// It lived in test/screenshots/ and was collected by `flutter test` even though
+// the pair of files contains a single `expect(` between them. It inflates the
+// reported test count and asserts nothing about behaviour: it renders widgets
+// and writes PNGs as a side effect.
+//
+// It has been moved to tool/screenshots/ so `flutter test` no longer collects
+// it. Run it deliberately, from the repo root, to regenerate screenshots:
+//
+//     flutter test tool/screenshots/<this file>
+//
+// (flutter test still needs the widgets under test/, so this remains a
+//  `testWidgets` harness — it is just no longer part of the suite.)
+// ─────────────────────────────────────────────────────────────────────────────
 import 'dart:io';
 import 'dart:ui' as ui;
 

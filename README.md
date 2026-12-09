@@ -10,8 +10,8 @@
 ![Dart](https://img.shields.io/badge/Dart-3.5%2B-0175C2?style=for-the-badge&logo=dart&logoColor=white)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_%7C_Firestore_%7C_Functions_v2-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)
 ![Riverpod](https://img.shields.io/badge/Riverpod-2.6%2B_Notifiers-00B4AB?style=for-the-badge)
-![Tests](https://img.shields.io/badge/Tests-1%2C126_Passing-10B981?style=for-the-badge)
-![Coverage](https://img.shields.io/badge/Coverage-71.73%25-06B6D4?style=for-the-badge)
+![Tests](https://img.shields.io/badge/Tests-unverified-lightgrey?style=for-the-badge)
+![Coverage](https://img.shields.io/badge/Coverage-unverified-lightgrey?style=for-the-badge)
 ![Wasm](https://img.shields.io/badge/WebAssembly-Wasm_Ready-F59E0B?style=for-the-badge)
 ![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
 
@@ -63,7 +63,8 @@ Unlike cloud-dependent fitness trackers that fail in basement gyms or leak API k
 3. **Zero Client Secrets (`ADR-001`)**: Release builds compile with `ALLOW_DIRECT_AI_KEYS=false` (fail-closed). All Gemini 2.5 Flash traffic routes through an authenticated **Firebase Cloud Functions 2nd Gen SSE proxy (`functions/aiGenerate`)** with Firebase Auth JWT verification, staged **Firebase App Check**, and durable per-user daily Firestore quotas with atomic refunds on upstream errors.
 4. **Pure-Dart Domain & Clean Architecture (`ADR-007`)**: Enforced by 10 automated architecture hygiene guards (`test/architecture/architecture_hygiene_test.dart`), guaranteeing zero Flutter/Riverpod imports in `domain/`, zero legacy `StateNotifier` classes, zero `.withOpacity(` calls, and a strict **$\le 800$-line ceiling** on every non-generated Dart file in `lib/`.
 5. **High-Contrast Gym-Floor Ergonomics ("Iron Scoreboard")**: Engineered for one-handed use under gym lighting with `#0A0B0E` obsidian dark and `#F3F4F6` titanium light surfaces, `#F59E0B` amber primary actions, `#06B6D4` cyan telemetry accents, bundled OFL typography (`Space Grotesk` & `Inter`), and $\ge 48\text{dp}$ touch targets.
-6. **Global Localization & Accessibility**: Full 7-locale support (**English, Arabic [RTL], German, Spanish, French, Portuguese, Chinese**) with 100% ARB key/placeholder parity, `2.0x` text-scaler resilience, reduced-motion compliance, and screen-reader semantic alternatives.
+6. **Localization & Accessibility**: 7 locales — **English, German, Spanish, French, Portuguese, Japanese, Chinese (Simplified)** — with 100% ARB key/placeholder parity, `2.0x` text-scaler resilience, reduced-motion compliance, and screen-reader semantic alternatives.
+   - **Not supported: Arabic / RTL.** No `ar` locale exists and no RTL locale is shipped. See `docs/remediation/P1-6_RTL.md`.
 
 ---
 
@@ -245,7 +246,7 @@ Built in [`lib/features/body/`](lib/features/body/domain/services/muscle_recover
 | **Vector Graphics & Charts** | Custom `ui.Path` `CustomPainter`, `fl_chart`, `flutter_svg` | 20-region 2D Vector Body Map (`<0.4ms` paint) and strength/weight telemetry graphs |
 | **Media & Speech** | `youtube_player_iframe`, `image_picker`, `flutter_tts` | Dual-coach exercise videos, ephemeral meal vision capture, and Wasm-ready voice coaching |
 | **Notifications** | `flutter_local_notifications`, `dart:js_interop` | Android system chronometer lock-screen timer (`ADR-004`) and Web Notification API |
-| **Localization** | `flutter_localizations`, `intl` | 7 supported locales (`en`, `ar`, `de`, `es`, `fr`, `pt`, `zh`) with full RTL support |
+| **Localization** | `flutter_localizations`, `intl` | 7 supported locales (`en`, `de`, `es`, `fr`, `pt`, `ja`, `zh`). **No RTL locale ships.** |
 
 ---
 
@@ -319,7 +320,7 @@ ironflow-fitness-app/
 │   └── main.dart                   # Tiered startup initializer & error boundary
 ├── packages/                       # Wasm-compatible dart:js_interop overrides (flutter_secure_storage_web, flutter_tts)
 ├── scripts/                        # Coverage ratchet (check_coverage.py), perf budgets, no-cache web server
-└── test/                           # 1,126 unit, widget, characterization, a11y, RTL, golden & hygiene tests
+└── test/                           # unit, widget, characterization, a11y, layout & hygiene suites (count: docs/quality/METRICS.md)
 ```
 
 ---
@@ -349,7 +350,7 @@ IronFlow's **Direction 4 ("Iron Scoreboard")** design system (`lib/core/theme/ap
 | **Wave 3 (`ADR-007`)** | 100% migration from `StateNotifier` to Riverpod `Notifier`/`AsyncNotifier`, all `lib/` files split $\le 800$ lines, lazy JSON catalogs + background-isolate search, 10 architecture hygiene guards | ✅ Done |
 | **Wave 4** | Direction 4 ("Iron Scoreboard") UI migration across all screens, coherent KG/LBS unit conversion, 7-locale l10n wiring | ✅ Done |
 | **Wave 5 (`ADR-006`)** | 20-region 2D Vector Body Map (`BodyMapPainter`), exponential decay `MuscleRecoveryCalculator` (`<5ms`), unified `ExerciseMediaStage` | ✅ Done |
-| **Wave 6** | Performance & bundle size budgets (`check_perf_budgets.py`), Android R8 shrinking, 7-locale 100% ARB parity, RTL & `2.0x` text-scale accessibility suite, `AiQuestionNormalizer` cache | ✅ Done |
+| **Wave 6** | Performance & bundle size budgets (`check_perf_budgets.py`), Android R8 shrinking, 7-locale 100% ARB parity, `2.0x` text-scale accessibility suite, `AiQuestionNormalizer` cache | ✅ Done |
 | **Wave 7 (`ADR-003`)** | End-to-end SSE streaming AI proxy, Tap-to-Apply `ActionableAiCard` with Undo, ephemeral meal photo vision estimation, synchronized TTS pause/resume | ✅ Done |
 | **Wave 8 (`ADR-004`, `ADR-008`)** | **8.1** Android lock-screen chronometer rest timer + Web notifications; **8.2** Open Food Facts barcode scanner; **8.3** `E1rmEngine` + `DropSetPlanner` + `SupersetEngine` (`A1`/`A2`); **8.4** Health Connect & HealthKit two-way sync bridge; **8.5** Remote feature flags; **Option 1** WebAssembly (`--wasm-dry-run`) compatibility | ✅ Done |
 | **Wave 9** | In-app ODbL/USDA/OFL attributions sheet, updated Privacy Policy & Store Data Disclosure, Client Technical Handover Pack (`docs/CLIENT_PACK/`), normalized 812-row `FILE_LEDGER.csv`, final acceptance | ✅ Done |
@@ -391,19 +392,37 @@ IronFlow uses compile-time `--dart-define-from-file` JSON configurations instead
 
 ## 🧪 Testing & Verification Gates
 
-IronFlow is verified by **1,126 automated tests** across unit, widget, characterization, property-based, accessibility, RTL, and architecture hygiene suites, plus **10 Node.js Cloud Functions tests**:
+IronFlow's test tree contains unit, widget, characterization, property-based,
+accessibility, layout, and architecture-hygiene suites, plus a Node.js Cloud
+Functions suite.
+
+> **Status (remediation 2026-12-08).** This README deliberately does **not** state
+> a test count or a coverage percentage. There is no executed run to support one:
+> `flutter test` and `flutter analyze` have never been observed to complete in
+> this repository's CI history, so `docs/quality/METRICS.md` reports both as
+> `unavailable` and refuses to carry a stale figure forward. The previously
+> published "1,126 tests" did not match the tree either (the base commit
+> `6653df1` contains 1,124 test declarations). The real count and the real
+> coverage will appear here once a green run produces them.
+>
+> The one suite that **has** been executed in this remediation is the Cloud
+> Functions suite: **21 tests, 21 passing** (`cd functions && npm test`).
 
 ```bash
 # 1. Static Analysis (0 errors, 0 warnings)
 flutter analyze --no-pub --no-fatal-infos lib test
 
-# 2. Architecture Hygiene Guards (10/10 rules: pure-Dart domain, <=800 lines, zero StateNotifier)
+# 2. Architecture Hygiene Guards (pure-Dart domain, <=800 lines, zero StateNotifier)
 flutter test --no-pub test/architecture/architecture_hygiene_test.dart
 
-# 3. Full Flutter Test Suite with Coverage (1,126 tests passing)
+# 3. Full Flutter Test Suite with Coverage
+#    (no pass count is claimed here — see the Status note above)
 flutter test --no-pub --coverage --timeout=60s
 
-# 4. Coverage Ratchet Gate (71.73% overall; enforces per-layer and per-feature floors)
+# 4. Coverage Ratchet Gate (enforces per-layer and per-feature floors)
+#    The floor comes from docs/quality/coverage_baseline.json, a committed
+#    snapshot — it is not a live measurement, and this README no longer
+#    repeats its value as if it were one.
 python scripts/check_coverage.py --baseline docs/quality/coverage_baseline.json --fail-on-drop
 
 # 5. Cloud Functions AI Proxy Suite (10/10 tests passing)

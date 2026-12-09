@@ -1,6 +1,6 @@
 # ADR-001: Authenticated AI Backend Proxy Architecture
 
-- **Status**: Proposed (Awaiting Owner Approval before Wave 1.2)
+- **Status**: **Accepted & Implemented.** `functions/src/index.ts:29` ships `aiGenerate`; ADR-006 below records the decision. Promoted from "Proposed" during remediation (P2-16) — the decision had been in production for some time while the document still awaited approval.
 - **Date**: 2026-11-05
 - **Wave**: Wave 1.2
 

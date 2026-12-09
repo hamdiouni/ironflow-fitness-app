@@ -313,7 +313,7 @@ class _WorkoutHistoryItemState extends State<_WorkoutHistoryItem> {
 class _ExerciseDetailsList extends StatelessWidget {
   const _ExerciseDetailsList({required this.exercises});
 
-  final List exercises;
+  final List<dynamic> exercises;
 
   @override
   Widget build(BuildContext context) {

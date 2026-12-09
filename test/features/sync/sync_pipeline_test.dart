@@ -331,6 +331,9 @@ void main() {
         hiveWorkouts: fakeWorkouts,
         hivePrograms: fakePrograms,
         connectivity: FakeConnectivity(),
+        // D1 made cloud sync default-OFF; syncAll() would return immediately
+        // and every assertion below would fail. These tests cover the engine.
+        syncEnabled: true,
       );
 
       await service.syncAll(userId: 'user_123');
@@ -413,6 +416,9 @@ void main() {
         hiveWorkouts: fakeWorkouts,
         hivePrograms: fakePrograms,
         connectivity: FakeConnectivity(),
+        // D1 made cloud sync default-OFF; syncAll() would return immediately
+        // and every assertion below would fail. These tests cover the engine.
+        syncEnabled: true,
       );
 
       await service.syncAll(userId: 'Alice');
@@ -469,6 +475,9 @@ void main() {
         hiveWorkouts: fakeWorkouts,
         hivePrograms: fakePrograms,
         connectivity: FakeConnectivity(),
+        // D1 made cloud sync default-OFF; syncAll() would return immediately
+        // and every assertion below would fail. These tests cover the engine.
+        syncEnabled: true,
         enableInitialPush: false,
       );
 
@@ -495,6 +504,9 @@ void main() {
         hiveWorkouts: fakeWorkouts,
         hivePrograms: fakePrograms,
         connectivity: FakeConnectivity(),
+        // D1 made cloud sync default-OFF; syncAll() would return immediately
+        // and every assertion below would fail. These tests cover the engine.
+        syncEnabled: true,
       );
 
       final repo = SyncedWorkoutRepository(

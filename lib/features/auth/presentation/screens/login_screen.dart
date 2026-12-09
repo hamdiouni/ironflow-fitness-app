@@ -81,9 +81,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         context.go(AppRoutes.onboarding);
       }
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('❌ [Login] Email sign-in failed: $e');
-      }
+      AppLogger.debug('❌ [Login] Email sign-in failed: $e');
     }
   }
 
@@ -104,9 +102,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         context.go(AppRoutes.onboarding);
       }
     } catch (e) {
-      if (kDebugMode) {
-        AppLogger.debug('❌ [Login] Google Sign-In failed: $e');
-      }
+      AppLogger.debug('❌ [Login] Google Sign-In failed: $e');
     } finally {
       if (mounted) {
         setState(() {

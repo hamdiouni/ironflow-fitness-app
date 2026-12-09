@@ -4,6 +4,12 @@ import crypto from 'node:crypto';
  * Allowed Gemini model identifiers (AI-01 / ADR-001).
  * Prevents clients from requesting expensive or unapproved models.
  */
+import {
+  classifyMedicalRisk,
+  latestUserText,
+  SAFE_RESPONSE,
+} from './safety_core.mjs';
+
 export const ALLOWED_MODELS = new Set([
   'gemini-2.5-flash',
   'gemini-2.0-flash',
@@ -374,6 +380,45 @@ export async function handleAiProxyRequest({
           code: validation.code,
           message: validation.message,
         },
+      },
+    };
+  }
+
+  // 3b. P0-5 (remediation): server-side medical / acute-safety gate.
+  //
+  // Defence in depth. The client gates before sending, but an older or modified
+  // client could still reach this endpoint, and the audit found that the live
+  // streaming path had no safety check at all — only a system-prompt
+  // instruction. Mirrors lib/features/ai/domain/services/
+  // medical_risk_classifier.dart, and both are driven by
+  // test/fixtures/safety_prompts.json.
+  //
+  // Placed BEFORE the quota transaction on purpose: a refused request must not
+  // consume the user's daily allowance.
+  const gatedText = latestUserText(validation.geminiPayload?.contents);
+  const risk = classifyMedicalRisk(gatedText);
+  if (risk.isRisk) {
+    logger({
+      level: 'warn',
+      event: 'ai_safety_blocked',
+      category: risk.category,
+      matchedPhrase: risk.matchedPhrase,
+      // Never log the prompt itself.
+    });
+    return {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+      body: {
+        safetyBlocked: true,
+        category: risk.category,
+        candidates: [
+          {
+            content: {
+              role: 'model',
+              parts: [{ text: SAFE_RESPONSE }],
+            },
+          },
+        ],
       },
     };
   }

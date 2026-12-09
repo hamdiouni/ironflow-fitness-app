@@ -1,7 +1,7 @@
 {
   "name": "ironflow-functions",
   "version": "1.0.0",
-  "description": "IronFlow Firebase Cloud Functions (2nd Gen) — Authenticated AI Proxy & Quotas",
+  "description": "IronFlow Firebase Cloud Functions (2nd Gen) \u2014 Authenticated AI Proxy & Quotas",
   "main": "lib/index.js",
   "type": "module",
   "engines": {
@@ -9,7 +9,7 @@
   },
   "scripts": {
     "build": "tsc",
-    "test": "node --test test/ai_proxy.test.mjs",
+    "test": "node --test test/ai_proxy.test.mjs test/safety_core.test.mjs",
     "test:rules": "node --test test/firebase_rules.emulator.spec.mjs"
   },
   "dependencies": {
@@ -23,4 +23,3 @@
   },
   "private": true
 }
-

@@ -3,6 +3,7 @@ import '../../domain/repositories/workout_repository.dart';
 import '../datasources/hive_workout_data_source.dart';
 import '../models/workout_model.dart';
 import 'workout_repository_impl.dart';
+import '../../../../core/utils/app_logger.dart';
 import '../../../../core/utils/record_ownership.dart';
 import '../../../sync/data/services/sync_service.dart';
 import '../../../sync/domain/entities/sync_action.dart';
@@ -77,12 +78,26 @@ class SyncedWorkoutRepository implements WorkoutRepository {
         ? await _hiveDataSource.getWorkoutById(workout.id)
         : null;
     final data = (persisted ?? WorkoutModel.fromEntity(stamped)).toJson();
-    await _syncService.queueAction(
-      type: SyncActionType.create,
-      dataType: SyncDataType.workout,
-      dataId: workout.id,
-      data: data,
-    );
+    // P1-10: enqueue is best-effort. A Hive write failure on the outbox must
+    // not fail a workout save that already succeeded locally — the same
+    // contract NutritionRepositoryImpl._notify and the body providers hold.
+    // Logged at ERROR because this one *is* a silent divergence: the local
+    // write is kept and the cloud copy will never arrive.
+    try {
+      await _syncService.queueAction(
+        type: SyncActionType.create,
+        dataType: SyncDataType.workout,
+        dataId: workout.id,
+        data: data,
+      );
+    } catch (e, st) {
+      AppLogger.error(
+        'Workout saved locally but sync enqueue failed (id=${workout.id})',
+        tag: 'WorkoutSync',
+        error: e,
+        stackTrace: st,
+      );
+    }
   }
 
   @override
@@ -119,11 +134,21 @@ class SyncedWorkoutRepository implements WorkoutRepository {
 
     await _delegate.deleteWorkout(id);
 
-    await _syncService.queueAction(
-      type: SyncActionType.delete,
-      dataType: SyncDataType.workout,
-      dataId: id,
-      data: {'id': id, 'userId': _userId},
-    );
+    // P1-10: same best-effort contract as saveWorkout above.
+    try {
+      await _syncService.queueAction(
+        type: SyncActionType.delete,
+        dataType: SyncDataType.workout,
+        dataId: id,
+        data: {'id': id, 'userId': _userId},
+      );
+    } catch (e, st) {
+      AppLogger.error(
+        'Workout deleted locally but sync enqueue failed (id=$id)',
+        tag: 'WorkoutSync',
+        error: e,
+        stackTrace: st,
+      );
+    }
   }
 }
